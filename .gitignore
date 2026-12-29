@@ -1,0 +1,7 @@
+# local QA screenshots (kept in the workspace, not deployed)
+screenshots/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.log
