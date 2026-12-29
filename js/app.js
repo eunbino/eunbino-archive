@@ -71,16 +71,15 @@
       { label: "Open Archive", app: "archive", key: "⌘3" },
       { label: "Open CD 01", app: "cd", key: "⌘4" },
       { sep: true },
-      { label: "Close Window", action: "close", key: "⌘W" },
-      { label: "Minimize Window", action: "minimize", key: "⌘M" }
+      { label: "Close Window", action: "close", key: "⌘W" }
     ]},
     { id: "view", label: "View", items: [
       { label: "Work: Toggle Grid / List", action: "toggleView" },
-      { label: "Toggle Phosphor Green", action: "phosphor" },
+      { label: "Phosphor Green", action: "phosphor", check: "phosphor" },
       { label: "Zoom Focused Window", action: "zoom" },
-      { label: "Toggle Sound", action: "sound" },
+      { label: "Sound", action: "sound", check: "sound" },
       { sep: true },
-      { label: "Reset Layout", action: "reset" }
+      { label: "Reset Layout", action: "reset", key: "⌥⌘R" }
     ]},
     { id: "archive", label: "Archive", items: [
       { label: "Work Folder", app: "work" },
@@ -90,10 +89,39 @@
       { label: "Info", app: "info" },
       { label: "Contact", app: "contact" },
       { label: "Lab", app: "lab" }
+    ]},
+    { id: "window", label: "Window", items: [
+      { label: "Minimize Window", action: "minimize", key: "⌘M" },
+      { label: "Zoom Focused Window", action: "zoom" },
+      { sep: true },
+      { label: "Close Window", action: "close", key: "⌘W" }
     ]}
   ];
 
   let openMenu = null;
+
+  /* the trigger button of a menubar drop (menu tab or the apple mark) */
+  function menuTrigger(item) {
+    return item ? item.querySelector(":scope > .mb-btn, :scope > .mb-mark") : null;
+  }
+
+  /* keep the Mac menubar in sync: active app label + ✓ on active toggles */
+  function syncMenuBar() {
+    const appEl = $("#mbAppName");
+    if (!appEl) return;
+    const active = state.focused && APPS[state.focused] ? APPS[state.focused] : null;
+    const name = active ? active.title : "eunbino";
+    if (appEl.textContent !== name) appEl.textContent = name;
+    appEl.title = active ? "eunbino — " + active.title : "eunbino — active window";
+    $$("#menubar .mb-action[data-check]").forEach((el) => {
+      const c = el.dataset.check;
+      const on = c === "phosphor" ? !!state.lab.phosphor
+               : c === "sound" ? !!state.soundOn : false;
+      const slot = el.querySelector(".mb-check");
+      if (slot) slot.textContent = on ? "✓" : "";
+      el.setAttribute("aria-checked", on ? "true" : "false");
+    });
+  }
 
   function initMenus() {
     const wrap = $("#mbMenus");
@@ -103,24 +131,15 @@
         <div class="mb-drop" role="menu">
           ${m.items.map((it) => it.sep
             ? `<div class="mb-sep" role="separator"></div>`
-            : `<button type="button" class="mb-action" role="menuitem"${it.app ? ` data-app="${it.app}"` : ""}${it.action ? ` data-action="${it.action}"` : ""}>
-                 <span>${esc(it.label)}</span>${it.key ? `<kbd>${esc(it.key)}</kbd>` : ""}
+            : `<button type="button" class="mb-action" role="${it.check ? "menuitemcheckbox" : "menuitem"}"${it.app ? ` data-app="${it.app}"` : ""}${it.action ? ` data-action="${it.action}"` : ""}${it.check ? ` data-check="${it.check}" aria-checked="false"` : ""}>
+                 <span class="mb-check" aria-hidden="true"></span><span class="mb-label">${esc(it.label)}</span>${it.key ? `<kbd>${esc(it.key)}</kbd>` : ""}
                </button>`).join("")}
         </div>
       </div>`).join("");
 
-    /* the direct “Reset Layout” item listed in the menu bar */
-    const reset = document.createElement("button");
-    reset.type = "button";
-    reset.className = "mb-btn mb-plain";
-    reset.id = "resetLayoutBtn";
-    reset.textContent = "Reset Layout";
-    wrap.parentNode.insertBefore(reset, wrap.nextSibling);
-    reset.addEventListener("click", () => { setMenu(null); resetLayout(); });
-
-    /* dropdown behaviour */
+    /* dropdown behaviour (apple mark, menu tabs, clock) */
     $$(".has-drop", $("#menubar")).forEach((item) => {
-      const btn = item.querySelector(":scope > .mb-btn");
+      const btn = menuTrigger(item);
       if (!btn) return;
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -135,8 +154,6 @@
       }
     });
 
-    $("#mbMark").addEventListener("click", () => { setMenu(null); openApp("about"); });
-
     /* action delegation */
     document.addEventListener("click", (e) => {
       const act = e.target.closest(".mb-action");
@@ -149,20 +166,38 @@
     document.addEventListener("pointerdown", (e) => {
       if (openMenu && !e.target.closest(".has-drop")) setMenu(null);
     });
+
+    syncMenuBar();
   }
 
   function setMenu(item) {
     $$(".has-drop.is-open").forEach((x) => {
       if (x !== item) {
         x.classList.remove("is-open");
-        const b = x.querySelector(":scope > .mb-btn");
+        const b = menuTrigger(x);
         if (b) b.setAttribute("aria-expanded", "false");
       }
     });
     if (item) {
+      syncMenuBar();
       item.classList.add("is-open");
-      const b = item.querySelector(":scope > .mb-btn");
+      const b = menuTrigger(item);
       if (b) b.setAttribute("aria-expanded", "true");
+      /* keep the dropdown inside the viewport on narrow screens / right edge */
+      const drop = item.querySelector(":scope > .mb-drop");
+      if (drop && !item.classList.contains("mb-clock-wrap")) {
+        drop.style.left = "";
+        drop.style.right = "";
+        const r = drop.getBoundingClientRect();
+        const vw = window.innerWidth;
+        let shift = 0;
+        if (r.right > vw - 8) shift = vw - 8 - r.right;
+        if (r.left + shift < 8) shift += 8 - (r.left + shift);
+        if (Math.abs(shift) > 0.5) {
+          const ir = item.getBoundingClientRect();
+          drop.style.left = (r.left - ir.left + shift).toFixed(1) + "px";
+        }
+      }
     }
     openMenu = item;
   }
@@ -206,9 +241,15 @@
         <div class="clock-zone"><span class="tz-dot"></span>KST · Asia/Seoul · UTC+9</div>
       </div>`;
   }
+  function menuClockText(d) {
+    const tz = { timeZone: "Asia/Seoul" };
+    const day = d.toLocaleDateString("en-US", Object.assign({ weekday: "short" }, tz));
+    const hm = d.toLocaleTimeString("en-US", Object.assign({ hour: "numeric", minute: "2-digit" }, tz));
+    return (day + " " + hm).replace(/\u202F/g, " ");
+  }
   function tickClock() {
     const now = new Date();
-    $("#clockBtn").textContent = now.toLocaleTimeString("en-US", { timeZone: "Asia/Seoul", hour: "numeric", minute: "2-digit" });
+    $("#clockBtn").textContent = menuClockText(now);
     const drop = $("#clockDrop");
     if (drop && drop.querySelector(".clock-big")) {
       drop.querySelector(".clock-big").textContent = now.toLocaleTimeString("en-US", { timeZone: "Asia/Seoul", hour: "numeric", minute: "2-digit", second: "2-digit" });
@@ -224,6 +265,7 @@
     b.classList.toggle("is-on", state.soundOn);
     b.setAttribute("aria-pressed", state.soundOn ? "true" : "false");
     b.title = state.soundOn ? "Sound on" : "Sound off";
+    syncMenuBar();
     toast(state.soundOn ? "sound on" : "sound off");
   }
 
@@ -542,6 +584,7 @@
     state.focused = id;
     $$(".window.is-focused").forEach((w) => { if (w !== el) w.classList.remove("is-focused"); });
     el.classList.add("is-focused");
+    syncMenuBar();
     syncDockStates();
   }
 
@@ -601,6 +644,7 @@
         .sort((a, b) => (parseInt(b.el.style.zIndex, 10) || 0) - (parseInt(a.el.style.zIndex, 10) || 0))[0];
       if (nextApp) focusWindow(nextApp.el);
     }
+    syncMenuBar();
     syncDockStates();
   }
 
@@ -621,6 +665,7 @@
         .sort((a, b) => (parseInt(b.el.style.zIndex, 10) || 0) - (parseInt(a.el.style.zIndex, 10) || 0))[0];
       if (nextApp) focusWindow(nextApp.el);
     }
+    syncMenuBar();
     syncDockStates();
   }
 
@@ -656,6 +701,7 @@
     });
     destroyEmbed(state.apps.cd && state.apps.cd.el);
     state.focused = null;
+    syncMenuBar();
     syncDockStates();
   }
 
@@ -1347,6 +1393,7 @@
     root.style.setProperty("--contrast", String(v.contrast));
     root.style.setProperty("--phosphor", phos ? "1" : "0");
     root.dataset.phosphor = phos ? "1" : "0";
+    syncMenuBar();
     if (persist !== false) lsSet(LS.lab, state.lab);
   }
 
@@ -1510,6 +1557,7 @@
       }
       if (e.metaKey || e.ctrlKey) {
         const k = e.key.toLowerCase();
+        if (k === "r" && e.altKey) { e.preventDefault(); resetLayout(); return; }
         if (k === "1") { e.preventDefault(); openApp("about"); }
         else if (k === "2") { e.preventDefault(); openApp("work"); }
         else if (k === "3") { e.preventDefault(); openApp("archive"); }

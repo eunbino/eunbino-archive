@@ -39,30 +39,50 @@
   <!-- ── Menu bar ──────────────────────────────────────────────── -->
   <header class="menubar" id="menubar" role="banner">
     <nav class="mb-left" aria-label="Menu bar">
-      <button class="mb-mark" id="mbMark" aria-label="eunbino — about this archive" title="About this archive">
-        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
-          <circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="1.7"/>
-          <path d="M5.6 13.6c2.6-4.6 5-4.6 6.4-.9s3.8 3.7 6.4-.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-        </svg>
-      </button>
+      <div class="mb-item has-drop" id="appleMenu">
+        <button class="mb-mark" id="mbMark" aria-haspopup="true" aria-expanded="false" aria-label="eunbino.archive menu" title="eunbino.archive">
+          <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
+            <circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="1.7"/>
+            <path d="M5.6 13.6c2.6-4.6 5-4.6 6.4-.9s3.8 3.7 6.4-.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <div class="mb-drop mb-drop-apple" id="appleDrop" role="menu" aria-label="eunbino.archive">
+          <button type="button" class="mb-action" role="menuitem" data-app="about">
+            <span class="mb-check" aria-hidden="true"></span>
+            <span class="mb-label">About eunbino.archive</span>
+            <kbd>⌘1</kbd>
+          </button>
+          <div class="mb-sep" role="separator"></div>
+          <button type="button" class="mb-action" role="menuitem" data-app="info">
+            <span class="mb-check" aria-hidden="true"></span>
+            <span class="mb-label">System Info</span>
+          </button>
+          <button type="button" class="mb-action" role="menuitem" data-action="reset">
+            <span class="mb-check" aria-hidden="true"></span>
+            <span class="mb-label">Reset Layout</span>
+            <kbd>⌥⌘R</kbd>
+          </button>
+        </div>
+      </div>
+      <span class="mb-app-name" id="mbAppName" title="eunbino — active window">eunbino</span>
       <div class="mb-menus" id="mbMenus"></div>
     </nav>
     <div class="mb-right">
       <button class="mb-icon" id="soundToggle" aria-label="Toggle sound" aria-pressed="false" title="Sound off">
-        <svg class="ico-off" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+        <svg class="ico-off" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
           <path d="M5 9.5h3.2L12.5 6v12l-4.3-3.5H5z" fill="currentColor"/>
           <path d="M15.5 9.5l4 5M19.5 9.5l-4 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
         </svg>
-        <svg class="ico-on" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+        <svg class="ico-on" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
           <path d="M5 9.5h3.2L12.5 6v12l-4.3-3.5H5z" fill="currentColor"/>
           <path d="M15.4 9.2a4 4 0 0 1 0 5.6M18 6.8a7.4 7.4 0 0 1 0 10.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
         </svg>
       </button>
-      <span class="mb-deco" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 18.6l-1.1-1.1a1.6 1.6 0 0 1 2.2 0zM7.9 15.4a5.8 5.8 0 0 1 8.2 0l-1.2 1.2a4.1 4.1 0 0 0-5.8 0zM4.8 12.3a10.2 10.2 0 0 1 14.4 0l-1.2 1.2a8.5 8.5 0 0 0-12 0z" fill="currentColor"/></svg>
+      <span class="mb-deco mb-wifi" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="15" height="15"><path d="M12 18.6l-1.1-1.1a1.6 1.6 0 0 1 2.2 0zM7.9 15.4a5.8 5.8 0 0 1 8.2 0l-1.2 1.2a4.1 4.1 0 0 0-5.8 0zM4.8 12.3a10.2 10.2 0 0 1 14.4 0l-1.2 1.2a8.5 8.5 0 0 0-12 0z" fill="currentColor"/></svg>
       </span>
-      <span class="mb-deco" aria-hidden="true">
-        <svg viewBox="0 0 30 16" width="26" height="14"><rect x="1" y="2.5" width="24" height="11" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="3.4" y="4.9" width="16" height="6.2" rx="1.2" fill="currentColor"/><path d="M26.6 6v4a1.6 1.6 0 0 0 0-4z" fill="currentColor"/></svg>
+      <span class="mb-deco mb-batt" aria-hidden="true">
+        <svg viewBox="0 0 30 16" width="24" height="13"><rect x="1" y="2.5" width="24" height="11" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="3.4" y="4.9" width="16" height="6.2" rx="1.1" fill="currentColor"/><path d="M26.6 6v4a1.6 1.6 0 0 0 0-4z" fill="currentColor"/></svg>
       </span>
       <div class="mb-clock-wrap has-drop" id="clockWrap">
         <button class="mb-btn mb-clock" id="clockBtn" aria-haspopup="true" aria-expanded="false">--:--</button>
