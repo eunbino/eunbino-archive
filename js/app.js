@@ -48,7 +48,7 @@
     workView: lsGet(LS.workView, "grid") || "grid",
     lab: Object.assign({ scan: 0, tint: 0, bloom: 0, contrast: 0, phosphor: 0 }, lsGet(LS.lab, {}) || {}),
     soundOn: false,
-    dolphinIdx: -1
+    orbTick: 0
   };
 
   let toastTimer = null;
@@ -236,13 +236,13 @@
     DATA.desk.icons.forEach((icon) => {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "desk-icon" + (icon.app === "dolphin" ? " is-dolphin" : "");
+      btn.className = "desk-icon" + (icon.app === "orb" ? " is-orb" : "");
       btn.dataset.id = icon.id;
       btn.dataset.app = icon.app;
       const stored = state.positions[icon.id] || { x: icon.x, y: icon.y };
       btn.style.left = (stored.x * 100).toFixed(3) + "%";
       btn.style.top = (stored.y * 100).toFixed(3) + "%";
-      btn.setAttribute("aria-label", icon.label + (icon.app === "dolphin" ? " — say hi" : " — open " + icon.label));
+      btn.setAttribute("aria-label", icon.label + (icon.app === "orb" ? " — poke the orb" : " — open " + icon.label));
       btn.innerHTML =
         `<span class="desk-icon-img"><img src="${esc(icon.icon)}" alt="" draggable="false"></span>` +
         `<span class="desk-icon-label">${esc(icon.label)}</span>`;
@@ -279,7 +279,7 @@
   }
 
   function activateIcon(icon) {
-    if (icon.app === "dolphin") { dolphinHop(); return; }
+    if (icon.app === "orb") { orbPulse(); return; }
     openApp(icon.app);
   }
 
@@ -341,7 +341,7 @@
         /* simple click / tap */
         selectIcon(btn);
         Sound.chime("tick");
-        if (icon.app === "dolphin") { dolphinHop(); return; }
+        if (icon.app === "orb") { orbPulse(); return; }
         const touchLike = pType !== "mouse" || coarse();
         if (touchLike) activateIcon(icon);
       }
@@ -354,7 +354,7 @@
 
     btn.addEventListener("dblclick", (e) => {
       e.preventDefault();
-      if (icon.app === "dolphin") { dolphinHop(); return; }
+      if (icon.app === "orb") { orbPulse(); return; }
       activateIcon(icon);
     });
 
@@ -362,33 +362,33 @@
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
         selectIcon(btn);
-        if (icon.app === "dolphin") dolphinHop(); else activateIcon(icon);
+        if (icon.app === "orb") orbPulse(); else activateIcon(icon);
       }
     });
   }
 
-  /* ── Dolphin easter egg ────────────────────────────────────── */
+  /* ── Orb easter egg ────────────────────────────────────────── */
   let bubbleTimer = null;
-  function dolphinHop() {
-    const btn = $('.desk-icon[data-app="dolphin"]');
+  function orbPulse() {
+    const btn = $('.desk-icon[data-app="orb"]');
     if (!btn) return;
-    btn.classList.remove("is-hopping");
+    btn.classList.remove("is-pulsing");
     void btn.offsetWidth;
-    btn.classList.add("is-hopping");
-    setTimeout(() => btn.classList.remove("is-hopping"), 950);
+    btn.classList.add("is-pulsing");
+    setTimeout(() => btn.classList.remove("is-pulsing"), 1000);
 
-    const quotes = DATA.dolphinQuotes || ["hello!"];
+    const quotes = DATA.orbQuotes || ["…"];
     /* rotating index, steps of 3 so it is not purely sequential */
-    state.dolphinTick = (state.dolphinTick || 0) + 1;
-    const q = quotes[(state.dolphinTick * 3 - 1) % quotes.length];
-    showDolphinBubble(q);
+    state.orbTick = (state.orbTick || 0) + 1;
+    const q = quotes[(state.orbTick * 3 - 1) % quotes.length];
+    showOrbBubble(q);
     Sound.chime("bubble");
     spawnBubbles(3, btn);
   }
 
-  function showDolphinBubble(text) {
-    const btn = $('.desk-icon[data-app="dolphin"]');
-    const b = $("#dolphinBubble");
+  function showOrbBubble(text) {
+    const btn = $('.desk-icon[data-app="orb"]');
+    const b = $("#orbBubble");
     if (!btn || !b) return;
     b.textContent = text;
     b.classList.add("is-visible");
@@ -546,7 +546,7 @@
   }
 
   function openApp(id) {
-    if (id === "dolphin") { dolphinHop(); return; }
+    if (id === "orb") { orbPulse(); return; }
     if (!APPS[id]) return;
     let app = state.apps[id];
     const isNew = !app;
@@ -895,7 +895,7 @@
       btn.textContent = a.cta || "Open";
       btn.onclick = () => {
         closeLightbox();
-        if (a.action === "dolphin") dolphinHop(); else openApp(a.action);
+        if (a.action === "orb") orbPulse(); else openApp(a.action);
       };
     } else {
       btn.hidden = true;
@@ -1530,7 +1530,7 @@
       clearTimeout(rz);
       rz = setTimeout(() => {
         layoutIcons();
-        const b = $("#dolphinBubble");
+        const b = $("#orbBubble");
         if (b) b.classList.remove("is-visible");
         /* if we just crossed the mobile breakpoint, reset window placement flags */
         Object.values(state.apps).forEach((app) => {

@@ -18,7 +18,7 @@ Pure **HTML + CSS + vanilla JS**. No framework, no build step, no audio files ho
 | `Info` | "About this Archive" spec sheet, update log, reset-layout button |
 | `@` | Contact card — copy the handle, the GitHub URL or the email |
 | `Lab` | CRT Lab: scanlines / chrome tint / bloom / contrast sliders applied to the whole desktop, plus a bubble machine |
-| `dolphin` | A pixel dolphin easter egg — click it and it hops with a line |
+| `orb` | A 1-bit acid-green dithered spiral orb with a liquid-chrome rim — click it and it glitch-spins with a line |
 
 Also included:
 
@@ -44,7 +44,7 @@ All copy, links, projects, archive items and icon positions live in **`js/data.j
 | `tracks` | The CD 01 playlist — 4 curated songs with `youtubeId` plus `appleId` / `spotifyId` fallback embeds and external links |
 | `info` | Info window spec rows and update log |
 | `contact` | Contact heading, blurb and note |
-| `dolphinQuotes` | Lines the dolphin may say |
+| `orbQuotes` | Lines the spiral orb may say |
 
 Example — swap in your own project:
 

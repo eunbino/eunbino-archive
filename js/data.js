@@ -12,7 +12,7 @@
                   with an Apple Music / Spotify fallback embed (no audio files hosted)
    • info      → the "About This Archive" spec sheet + update log
    • contact   → the Contact card
-   • dolphinQuotes → lines the pixel dolphin may say
+   • orbQuotes → lines the acid spiral orb may say
    ══════════════════════════════════════════════════════════════════ */
 
 window.ARCHIVE_DATA = {
@@ -45,7 +45,7 @@ window.ARCHIVE_DATA = {
       { id: "cd",      label: "CD 01",     icon: "assets/icons/cd.png",             app: "cd",      x: 0.650, y: 0.185 },
       { id: "info",    label: "Info",      icon: "assets/icons/hdd.png",            app: "info",    x: 0.905, y: 0.115 },
       { id: "contact", label: "@",         icon: "assets/icons/at.png",             app: "contact", x: 0.150, y: 0.705 },
-      { id: "dolphin", label: "dolphin",   icon: "assets/icons/dolphin.png",        app: "dolphin", x: 0.340, y: 0.700 },
+      { id: "orb",     label: "orb",       icon: "assets/icons/orb.png",            app: "orb",     x: 0.340, y: 0.700 },
       { id: "lab",     label: "Lab",       icon: "assets/icons/crt.png",            app: "lab",     x: 0.495, y: 0.760 }
     ]
   },
@@ -182,7 +182,7 @@ window.ARCHIVE_DATA = {
 
   /* ── Archive folder ──────────────────────────────────────────
      Curated visual notes & experiments. `image` can be any path,
-     `action` opens an app on the desktop (cd, lab, contact, dolphin). */
+     `action` opens an app on the desktop (cd, lab, contact, orb). */
   archive: [
     {
       title: "Liquid Chrome Ribbon",
@@ -238,13 +238,13 @@ window.ARCHIVE_DATA = {
       cta: "Open Lab"
     },
     {
-      title: "Dolphin Sprite",
+      title: "Acid Spiral Orb",
       year: "2026",
-      kind: "Sprite",
-      image: "assets/icons/dolphin.png",
-      blurb: "A leaping 16-bit dolphin that lives on the desktop. Click it once — it hops and usually has a line ready.",
-      action: "dolphin",
-      cta: "Say hi to dolphin"
+      kind: "Icon",
+      image: "assets/icons/orb.png",
+      blurb: "A hypnotic black and phosphor-green spiral orb, 1-bit Bayer dither inside a liquid-chrome rim. It lives on the desktop — click it once and it spins, splits into RGB and usually has a line ready.",
+      action: "orb",
+      cta: "Poke the orb"
     },
     {
       title: "Silver Folders",
@@ -338,6 +338,7 @@ window.ARCHIVE_DATA = {
       ["Network",    "github.com/eunbino"]
     ],
     changelog: [
+      ["v2.2", "Dec 2026", "Desktop mascot swapped — the pixel dolphin is now a 1-bit acid-green spiral orb with a liquid-chrome rim."],
       ["v2.1", "Dec 2026", "CD 01 is now a 4-track curated playlist — official YouTube embeds (Apple Music / Spotify fallback), nothing hosted."],
       ["v2.0", "Dec 2026", "Silver rebuild — liquid chrome wallpaper, custom icon set, Web Audio CD player, CRT Lab."],
       ["v1.0", "2026", "First archive desk — draggable icons, Aqua windows, dock."]
@@ -351,15 +352,17 @@ window.ARCHIVE_DATA = {
     note: "The cleanest way to reach me is GitHub or email."
   },
 
-  /* ── Dolphin lines ─────────────────────────────────────────── */
-  dolphinQuotes: [
-    "hello from the silver sea.",
-    "one bubble at a time.",
-    "did you try dragging me? i don't mind.",
-    "72 bpm keeps the tide calm.",
+  /* ── Orb lines ─────────────────────────────────────────────── */
+  orbQuotes: [
+    "you're looking into the spiral. the spiral is looking back.",
+    "one bit: black or green. that's the whole truth.",
+    "dither is just honesty at low resolution.",
+    "chrome on the outside. phosphor on the inside.",
+    "don't stare too long. or do.",
+    "the eye doesn't blink. it glitches.",
+    "rgb split: the world is slightly out of register.",
     "everything here is editable — even this line.",
-    "remember to stretch. and save your work.",
-    "the chrome wave never breaks.",
-    "double-click is for humans. one tap works too."
+    "drag me and i'll remember where i landed.",
+    "click again. i have infinite depth."
   ]
 };
