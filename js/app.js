@@ -1370,6 +1370,20 @@
         Object.values(state.apps).forEach((app) => {
           if (isMobile()) { app.el.classList.remove("is-max"); }
         });
+        /* keep open windows inside the desktop after a resize */
+        if (!isMobile()) {
+          const layer = $("#windowsLayer").getBoundingClientRect();
+          Object.values(state.apps).forEach((app) => {
+            if (app.status !== "open" || !app.placed || app.el.classList.contains("is-max")) return;
+            const r = app.el.getBoundingClientRect();
+            if (!r.width) return;
+            const left = r.left - layer.left, top = r.top - layer.top;
+            const nl = clamp(left, 8, Math.max(8, layer.width - r.width - 8));
+            const nt = clamp(top, 8, Math.max(8, layer.height - r.height - 88));
+            if (Math.abs(nl - left) > 1) app.el.style.left = nl + "px";
+            if (Math.abs(nt - top) > 1) app.el.style.top = nt + "px";
+          });
+        }
       }, 120);
     });
     window.addEventListener("orientationchange", () => setTimeout(layoutIcons, 250));
