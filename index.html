@@ -4,20 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>eunbino.archive — Silver Desktop</title>
-  <meta name="description" content="eunbino's personal web archive — a silver-metal desktop OS in the browser. Draggable icons, Aqua windows, a Web Audio CD player and small web experiments.">
+  <meta name="description" content="eunbino's personal web archive — a silver-metal, acid-green Y2K desktop OS in the browser. Draggable icons, chrome windows, a curated CD 01 stream player and small web experiments.">
   <meta name="author" content="eunbino">
   <meta name="theme-color" content="#ced5dc">
   <meta property="og:type" content="website">
   <meta property="og:title" content="eunbino.archive — Silver Desktop">
-  <meta property="og:description" content="A silver-metal Y2K desktop archive by eunbino — draggable icons, Aqua windows, a Web Audio CD player and small web experiments.">
+  <meta property="og:description" content="A silver-metal Y2K desktop archive by eunbino, cut with acid phosphor green — draggable icons, chrome windows, a curated CD 01 stream player and small web experiments.">
   <meta property="og:url" content="https://eunbino.github.io/eunbino-archive/">
-  <meta property="og:image" content="https://eunbino.github.io/eunbino-archive/assets/og-image.jpg">
+  <meta property="og:image" content="https://eunbino.github.io/eunbino-archive/assets/wallpaper-acid.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
   <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-64.png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-  <link rel="preload" as="image" href="assets/wallpaper.webp" type="image/webp" media="(min-width: 769px)">
-  <link rel="preload" as="image" href="assets/wallpaper-mobile.webp" type="image/webp" media="(max-width: 768px)">
+  <link rel="preload" as="image" href="assets/wallpaper-acid.webp" type="image/webp" media="(min-width: 769px)">
+  <link rel="preload" as="image" href="assets/wallpaper-acid-mobile.webp" type="image/webp" media="(max-width: 768px)">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -25,13 +25,15 @@
   <!-- ── Wallpaper ─────────────────────────────────────────────── -->
   <div class="wallpaper" aria-hidden="true">
     <picture>
-      <source media="(max-width: 768px)" srcset="assets/wallpaper-mobile.webp" type="image/webp">
-      <source srcset="assets/wallpaper.webp" type="image/webp">
-      <img src="assets/wallpaper.jpg" alt="" draggable="false">
+      <source media="(max-width: 768px)" srcset="assets/wallpaper-acid-mobile.webp" type="image/webp">
+      <source srcset="assets/wallpaper-acid.webp" type="image/webp">
+      <img src="assets/wallpaper-acid.jpg" alt="" draggable="false">
     </picture>
   </div>
+  <div class="fx fx-phos" aria-hidden="true"></div>
   <div class="fx fx-bloom" aria-hidden="true"></div>
   <div class="fx fx-scan" aria-hidden="true"></div>
+  <div class="fx fx-grain" aria-hidden="true"></div>
   <div class="fx fx-vignette" aria-hidden="true"></div>
 
   <!-- ── Menu bar ──────────────────────────────────────────────── -->

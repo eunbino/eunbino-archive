@@ -8,7 +8,8 @@
    • desk.icons→ the desktop icons and where they sit (0–1 fractions)
    • works     → the Work folder (projects: blurb, tags, links, preview)
    • archive   → the Archive folder (visual notes / experiments)
-   • tracks    → the 3 loops listed in the CD 01 player (audio lives in audio.js)
+   • tracks    → the CD 01 playlist: 4 curated songs, each an official YouTube embed
+                  with an Apple Music / Spotify fallback embed (no audio files hosted)
    • info      → the "About This Archive" spec sheet + update log
    • contact   → the Contact card
    • dolphinQuotes → lines the pixel dolphin may say
@@ -187,15 +188,43 @@ window.ARCHIVE_DATA = {
       title: "Liquid Chrome Ribbon",
       year: "2026",
       kind: "Wallpaper",
-      image: "assets/wallpaper.jpg",
-      blurb: "One continuous wave of mercury stretched across soft silver — the centrepiece the desktop is arranged around. Studio-lit, cool grey-blue, edge to edge."
+      image: "assets/wallpaper-acid.webp",
+      blurb: "One continuous wave of mercury sweeping across brushed silver-charcoal, cut by acid-green Bayer dither fields, radar rings and VHS pixel-sort streaks. The centrepiece the whole desktop is arranged around."
     },
     {
-      title: "CD 01 — Ambient Synth",
+      title: "Acid Ring Hypnosis",
+      year: "2026",
+      kind: "Print",
+      image: "assets/art/acid-rings.webp",
+      blurb: "Concentric radar rings and a spiral target orb in pure 1-bit phosphor green on black — risograph halftone dots, striped light rays and thin lemon echo lines."
+    },
+    {
+      title: "VHS Violet Glitch",
+      year: "2026",
+      kind: "Glitch",
+      image: "assets/art/vhs-violet.webp",
+      blurb: "Horizontal scanline smears and checkerboard dither blocks in acid violet, magenta, cyan and lime — analog tape tracking bent into a colour field."
+    },
+    {
+      title: "Thermal Chrome",
+      year: "2026",
+      kind: "Dither",
+      image: "assets/art/thermal-chrome.webp",
+      blurb: "An iridescent chrome splash against pure black, mapped like a thermal camera — phosphor green into cyan, hot magenta and acid yellow with grain."
+    },
+    {
+      title: "Bayer Tide",
+      year: "2026",
+      kind: "Texture",
+      image: "assets/art/bayer-tide.webp",
+      blurb: "A single glowing halftone wave field rolling across black — concentric arcs, glitch strips on the horizon and 1-bit bitmap dot texture."
+    },
+    {
+      title: "CD 01 — Curated Streams",
       year: "2026",
       kind: "Sound",
       image: "assets/icons/cd.png",
-      blurb: "Three chill chord loops generated live with the Web Audio API — oscillators, a convolution reverb and a dot of delay. No audio files, nothing downloaded.",
+      blurb: "Four curated songs played straight from their official YouTube embeds — Jaakko Eino Kalevi, Daniel Caesar, youra, ADOY — with an Apple Music or Spotify player as backup. No audio files are hosted here.",
       action: "cd",
       cta: "Open CD 01"
     },
@@ -204,7 +233,7 @@ window.ARCHIVE_DATA = {
       year: "2026",
       kind: "Experiment",
       image: "assets/icons/crt.png",
-      blurb: "A tiny control room for the whole desktop: scanlines, chrome tint, bloom and contrast — plus a bubble machine for good measure.",
+      blurb: "A tiny control room for the whole desktop: scanlines, chrome tint, bloom, contrast and a Phosphor Green preset — plus a bubble machine for good measure.",
       action: "lab",
       cta: "Open Lab"
     },
@@ -235,11 +264,63 @@ window.ARCHIVE_DATA = {
     }
   ],
 
-  /* ── CD 01 tracks (synth definitions live in audio.js by id) ── */
+  /* ── CD 01 tracks ─────────────────────────────────────────────
+     Curated official streams only — nothing is hosted here.
+       youtubeId → official YouTube video (played via the IFrame API)
+       appleId   → Apple Music song id   (fallback embed)
+       spotifyId → Spotify track id      (fallback embed)
+     YouTube is tried first; if it refuses to embed, the player
+     switches to the track's Apple Music / Spotify embed. The list
+     reads top to bottom as Track 01, 02, 03, 04. */
   tracks: [
-    { id: "silver-tide",   title: "Silver Tide",   bpm: 72, key: "F major", mood: "Warm pads · glass arpeggio" },
-    { id: "midnight-aqua", title: "Midnight Aqua", bpm: 66, key: "A minor", mood: "Night pad · sine bells" },
-    { id: "chrome-sunset", title: "Chrome Sunset", bpm: 80, key: "D major", mood: "Lo-fi tape · soft pulse" }
+    {
+      id: "jaakko-who-put-the-bomb",
+      title: "Jaakko Eino Kalevi — Who Put the Bomb",
+      meta: "Official Audio",
+      sub: "Official Audio · Modern Life · 2010 · 3:52",
+      youtubeId: "s0-MbFY0RG0",
+      spotifyId: "6KjOnWGPQyQtNY1U8tG34u",
+      links: {
+        youtube: "https://www.youtube.com/watch?v=s0-MbFY0RG0",
+        spotify: "https://open.spotify.com/track/6KjOnWGPQyQtNY1U8tG34u"
+      }
+    },
+    {
+      id: "daniel-caesar-shot-my-baby",
+      title: "Daniel Caesar — Shot My Baby",
+      meta: "Official Audio",
+      sub: "Official Audio · NEVER ENOUGH · 2023 · 4:29",
+      youtubeId: "N9YRjjOJeJw",
+      spotifyId: "2I1ufYLNqCnkh3KetU1W4u",
+      links: {
+        youtube: "https://www.youtube.com/watch?v=N9YRjjOJeJw",
+        spotify: "https://open.spotify.com/track/2I1ufYLNqCnkh3KetU1W4u"
+      }
+    },
+    {
+      id: "youra-poetry-book",
+      title: "youra (유라) — 시집 (Poetry Book)",
+      meta: "Official Audio",
+      sub: "Official Audio · A side · 2025 · 3:22",
+      youtubeId: "otr--Nn7cEA",
+      appleId: "1802835830",
+      links: {
+        youtube: "https://www.youtube.com/watch?v=otr--Nn7cEA",
+        apple: "https://music.apple.com/kr/album/%EC%8B%9C%EC%A7%91/1802835495?i=1802835830"
+      }
+    },
+    {
+      id: "adoy-swim",
+      title: "ADOY — Swim",
+      meta: "Official Audio",
+      sub: "Official Audio · [VIVID] · 2019 · 3:10",
+      youtubeId: "DrNfeMSr3Xg",
+      appleId: "1487778081",
+      links: {
+        youtube: "https://www.youtube.com/watch?v=DrNfeMSr3Xg",
+        apple: "https://music.apple.com/kr/album/swim/1487777724?i=1487778081"
+      }
+    }
   ],
 
   /* ── Info window ───────────────────────────────────────────── */
@@ -251,12 +332,13 @@ window.ARCHIVE_DATA = {
       ["Display",    "Liquid Chrome · fluid / responsive"],
       ["Chip",       "Vanilla JS — no framework, no build step"],
       ["Memory",     "localStorage · icon layout, sound, CRT"],
-      ["Audio",      "Web Audio API · 3 live synth loops"],
+      ["Audio",      "CD 01 — official YouTube embeds (Apple Music / Spotify fallback)"],
       ["Graphics",   "7 keyed PNG icons · CSS Aqua chrome"],
       ["Storage",    "js/data.js — one editable file"],
       ["Network",    "github.com/eunbino"]
     ],
     changelog: [
+      ["v2.1", "Dec 2026", "CD 01 is now a 4-track curated playlist — official YouTube embeds (Apple Music / Spotify fallback), nothing hosted."],
       ["v2.0", "Dec 2026", "Silver rebuild — liquid chrome wallpaper, custom icon set, Web Audio CD player, CRT Lab."],
       ["v1.0", "2026", "First archive desk — draggable icons, Aqua windows, dock."]
     ]

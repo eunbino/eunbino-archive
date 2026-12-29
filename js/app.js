@@ -46,7 +46,7 @@
     apps: {},                // id → { id, el, status, placed }
     cascade: 0,
     workView: lsGet(LS.workView, "grid") || "grid",
-    lab: Object.assign({ scan: 0, tint: 0, bloom: 0, contrast: 0 }, lsGet(LS.lab, {}) || {}),
+    lab: Object.assign({ scan: 0, tint: 0, bloom: 0, contrast: 0, phosphor: 0 }, lsGet(LS.lab, {}) || {}),
     soundOn: false,
     dolphinIdx: -1
   };
@@ -76,6 +76,7 @@
     ]},
     { id: "view", label: "View", items: [
       { label: "Work: Toggle Grid / List", action: "toggleView" },
+      { label: "Toggle Phosphor Green", action: "phosphor" },
       { label: "Zoom Focused Window", action: "zoom" },
       { label: "Toggle Sound", action: "sound" },
       { sep: true },
@@ -176,6 +177,9 @@
         break;
       case "zoom":
         if (state.focused && state.apps[state.focused]) toggleMax(state.apps[state.focused].el);
+        break;
+      case "phosphor":
+        togglePhosphor();
         break;
       case "toggleView":
         toggleWorkView();
@@ -409,10 +413,10 @@
     about:   { title: "About",   width: 448, height: 308, anchor: "br",     build: buildAbout },
     work:    { title: "Work",    width: 792, height: 548, anchor: "center", build: buildWork },
     archive: { title: "Archive", width: 792, height: 576, anchor: "center", build: buildArchive },
-    cd:      { title: "CD 01",   width: 452, height: 592, anchor: "center", build: buildCD },
-    info:    { title: "Info",    width: 480, height: 566, anchor: "center", build: buildInfo },
+    cd:      { title: "CD 01",   width: 452, height: 648, anchor: "center", build: buildCD },
+    info:    { title: "Info",    width: 480, height: 648, anchor: "center", build: buildInfo },
     contact: { title: "Contact", width: 436, height: 372, anchor: "center", build: buildContact },
-    lab:     { title: "Lab",     width: 496, height: 498, anchor: "center", build: buildLab }
+    lab:     { title: "Lab",     width: 496, height: 566, anchor: "center", build: buildLab }
   };
 
   const DOCK_APPS = [
@@ -588,8 +592,7 @@
     el.classList.add("is-closing");
     const hide = () => { if (app.status === "closed") { el.style.display = "none"; el.classList.remove("is-closing"); } };
     setTimeout(hide, 170);
-    if (id === "cd") stopCDLoop();
-    if (id === "cd" && Sound.state().playing) Sound.pause();
+    if (id === "cd") destroyEmbed(app.el);   /* unload the official embed → audio stops */
     Sound.chime("close");
     if (state.focused === id) {
       state.focused = null;
@@ -609,7 +612,7 @@
     el.classList.remove("is-focused");
     el.classList.add("is-minimized");
     setTimeout(() => { if (app.status === "minimized") el.style.display = "none"; }, 210);
-    if (id === "cd") stopCDLoop();
+    if (id === "cd") destroyEmbed(app.el);
     Sound.chime("min");
     if (state.focused === id) {
       state.focused = null;
@@ -651,8 +654,7 @@
         app.el.classList.remove("is-focused", "is-minimized", "is-max", "is-closing");
       }
     });
-    if (Sound.state().playing) Sound.pause();
-    stopCDLoop();
+    destroyEmbed(state.apps.cd && state.apps.cd.el);
     state.focused = null;
     syncDockStates();
   }
@@ -703,6 +705,8 @@
     return `
     <div class="win-app about-app">
       <div class="pad">
+        <div class="micro-head"><span class="mh-path">// ARCHIVE_v2.0</span><span class="mh-led" aria-hidden="true"></span></div>
+        <div class="dither-strip" aria-hidden="true"></div>
         <div class="about-title"><strong>${esc(s.handle)}</strong> — ${esc(s.title.replace(s.handle + " — ", ""))}</div>
         <p class="about-role">${esc(s.role)}</p>
         <p class="about-line">${esc(s.location)} · ${esc(s.years)}</p>
@@ -849,7 +853,7 @@
   function buildArchive() {
     const items = DATA.archive.map((a, i) => `
       <button type="button" class="arch-card" data-arch="${i}">
-        <div class="arch-thumb${/wallpaper/.test(a.image || "") ? " is-cover" : ""}"><img src="${esc(a.image)}" alt="" loading="lazy" draggable="false"></div>
+        <div class="arch-thumb${/wallpaper|art\//.test(a.image || "") ? " is-cover" : ""}"><img src="${esc(a.image)}" alt="" loading="lazy" draggable="false"></div>
         <div class="arch-meta"><span class="arch-kind">${esc(a.kind)}</span><span>${esc(a.year || "")}</span></div>
         <h3>${esc(a.title)}</h3>
         <p>${esc(a.blurb)}</p>
@@ -881,7 +885,7 @@
     const lb = $("#lightbox");
     const media = $("#lightboxMedia");
     media.innerHTML = a.image ? `<img src="${esc(a.image)}" alt="">` : "";
-    media.classList.toggle("is-wide", /wallpaper/.test(a.image || ""));
+    media.classList.toggle("is-wide", /wallpaper|art\//.test(a.image || ""));
     $("#lightboxMeta").textContent = `${a.kind} · ${a.year || ""}`;
     $("#lightboxTitle").textContent = a.title;
     $("#lightboxText").textContent = a.blurb;
@@ -917,148 +921,280 @@
     lb.addEventListener("pointerdown", (e) => { if (e.target === lb) closeLightbox(); });
   }
 
-  /* ── CD 01 player ──────────────────────────────────────────── */
+  /* ── CD 01 player — curated official streams ──────────────────
+     The playlist holds official YouTube embeds only. Nothing is
+     hosted here: YouTube plays through the IFrame Player API, and
+     when YouTube refuses to embed (error / blocked region) the
+     player switches to the track's official Apple Music or Spotify
+     embed. Every track keeps a provider switch so the listener can
+     pick either source. */
   const SVG_PREV = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 6h2.2v12H7zM19 6.6v10.8L9.2 12z" fill="currentColor"/></svg>`;
-  const SVG_NEXT = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M14.8 6H17v12h-2.2zM5 6.6L14.8 12 5 17.4z" fill="currentColor"/></svg>`;
+  const SVG_NEXT = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M14.8 6H17v12h-2.2zM5 6.6L14.8 12 5 15.4z" fill="currentColor"/></svg>`;
   const SVG_PLAY = `<svg class="ic-play" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5.6v12.8L19.2 12z" fill="currentColor"/></svg>`;
   const SVG_PAUSE = `<svg class="ic-pause" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 5.5h3.4v13H7zM13.6 5.5H17v13h-3.4z" fill="currentColor"/></svg>`;
-  const SVG_VOL = `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4.5 9.3h3.3L13 5.7v12.6l-5.2-3.6H4.5z" fill="currentColor"/><path d="M15.8 9.3a3.8 3.8 0 0 1 0 5.4M18.2 7a7 7 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+  const CD_YT_API = "https://www.youtube.com/iframe_api";
+  const CD_PROV_LABEL = { youtube: "YouTube", apple: "Apple Music", spotify: "Spotify" };
+  const CD_PROV_TAG = { youtube: "YOUTUBE · OFFICIAL EMBED", apple: "APPLE MUSIC · OFFICIAL EMBED", spotify: "SPOTIFY · OFFICIAL EMBED" };
+
+  let cdSel = 0;                      /* index into DATA.tracks — Track 01 by default */
+  const cdProv = {};                  /* track id → chosen embed provider */
+  let cdYt = { player: null, ready: false, playing: false, pendingPlay: false };
+  let cdYtApiPromise = null;
+  let cdStreamNotice = "";
+
+  const cdProvidersFor = (t) => {
+    const list = ["youtube"];
+    if (t.appleId) list.push("apple");
+    if (t.spotifyId) list.push("spotify");
+    return list;
+  };
+  const cdFallbackProv = (t) => (t.appleId ? "apple" : (t.spotifyId ? "spotify" : "youtube"));
+  const cdProviderFor = (t) => cdProv[t.id] || "youtube";
 
   function buildCD() {
     const t0 = DATA.tracks[0];
     return `
     <div class="win-app cd-app">
       <div class="pad cd-scroll">
-        <div class="cd">
+        <div class="cd is-stream" id="cdRoot">
+          <div class="dither-strip cd-dither" aria-hidden="true"></div>
           <div class="cd-stage">
             <span class="cd-halo" aria-hidden="true"></span>
             <div class="cd-disc" aria-hidden="true"><span class="cd-sheen"></span></div>
           </div>
-          <canvas class="cd-viz" id="cdViz" width="680" height="72" aria-hidden="true"></canvas>
           <div class="cd-now">
-            <span class="cd-now-tag">NOW PLAYING</span>
+            <span class="cd-now-tag" id="cdNowTag">NOW PLAYING · OFFICIAL STREAM</span>
             <span class="cd-now-title" id="cdNowTitle">${esc(t0.title)}</span>
-            <span class="cd-now-sub" id="cdNowSub">${t0.bpm} BPM · ${esc(t0.key)} · ${esc(t0.mood)}</span>
+            <span class="cd-now-sub" id="cdNowSub">${esc(t0.sub || "")}</span>
           </div>
-          <div class="cd-prog"><div class="cd-prog-fill" id="cdProgFill"></div></div>
-          <div class="cd-time"><span id="cdElapsed">0:00</span><span id="cdLoop">loop ${fmtTime(Sound.trackDuration(t0.id))}</span></div>
-          <div class="cd-controls">
+          <div class="cd-embed" id="cdEmbed">
+            <div class="cd-embed-top">
+              <span class="cd-embed-tag" id="cdEmbedTag">YOUTUBE · OFFICIAL EMBED</span>
+              <div class="cd-embed-switch" id="cdProvSwitch" role="tablist" aria-label="Embed source"></div>
+            </div>
+            <div class="cd-embed-frame"><div class="cd-embed-host" id="cdEmbedHost"></div></div>
+            <div class="cd-embed-foot">
+              <span class="cd-embed-note" id="cdEmbedNote">Official stream — nothing is hosted on this site.</span>
+              <span class="cd-embed-links" id="cdEmbedLinks"></span>
+            </div>
+          </div>
+          <div class="cd-controls" id="cdControls">
             <button type="button" class="cd-btn" id="cdPrev" aria-label="Previous track">${SVG_PREV}</button>
             <button type="button" class="cd-btn cd-play" id="cdPlay" aria-label="Play">${SVG_PLAY}${SVG_PAUSE}</button>
             <button type="button" class="cd-btn" id="cdNext" aria-label="Next track">${SVG_NEXT}</button>
-            <label class="cd-vol" aria-label="Volume">${SVG_VOL}<input type="range" id="cdVol" min="0" max="100" value="70" aria-label="Volume"></label>
           </div>
           <ol class="cd-tracks" id="cdTracks">
             ${DATA.tracks.map((t, i) => `
               <li><button type="button" class="cd-track${i === 0 ? " is-active" : ""}" data-track="${i}">
                 <span class="cd-num">${pad2(i + 1)}</span>
                 <span class="cd-name">${esc(t.title)}</span>
-                <span class="cd-meta">${t.bpm} BPM</span>
+                <span class="cd-meta">${esc(t.meta || "")}</span>
               </button></li>`).join("")}
           </ol>
-          <p class="cd-note">Synthesized live in your browser with Web Audio — no MP3s.</p>
+          <p class="cd-note" id="cdNote">Official YouTube embeds with an Apple Music / Spotify fallback · no audio files are hosted here.</p>
         </div>
       </div>
     </div>`;
   }
 
-  let cdRaf = null;
-  let cdLastElapsed = 0;
-  let cdBars = [];
+  /* ── YouTube IFrame Player API ─────────────────────────────── */
+  function ensureYtApi() {
+    if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
+    if (!cdYtApiPromise) {
+      cdYtApiPromise = new Promise((resolve, reject) => {
+        const to = setTimeout(() => reject(new Error("yt api timeout")), 9000);
+        window.onYouTubeIframeAPIReady = () => { clearTimeout(to); resolve(window.YT); };
+        const s = document.createElement("script");
+        s.src = CD_YT_API;
+        s.async = true;
+        s.onerror = () => { clearTimeout(to); reject(new Error("yt api blocked")); };
+        document.head.appendChild(s);
+      }).catch((err) => { cdYtApiPromise = null; throw err; });
+    }
+    return cdYtApiPromise;
+  }
+
+  function destroyEmbed(el) {
+    if (cdYt.player) { try { cdYt.player.destroy(); } catch (e) { /* already gone */ } }
+    cdYt = { player: null, ready: false, playing: false, pendingPlay: false };
+    const host = el && el.querySelector("#cdEmbedHost");
+    if (host) { host.dataset.key = ""; host.innerHTML = ""; }
+  }
+
+  function cdRenderEmbedMeta(el, t, prov) {
+    const tag = el.querySelector("#cdEmbedTag");
+    const note = el.querySelector("#cdEmbedNote");
+    const links = el.querySelector("#cdEmbedLinks");
+    const sw = el.querySelector("#cdProvSwitch");
+    if (sw) {
+      sw.innerHTML = cdProvidersFor(t).map((p) =>
+        `<button type="button" role="tab" data-provider="${p}" aria-selected="${p === prov}" class="${p === prov ? "is-active" : ""}">${CD_PROV_LABEL[p] || p}</button>`
+      ).join("");
+    }
+    if (tag) tag.textContent = CD_PROV_TAG[prov] || "OFFICIAL EMBED";
+    if (note) note.textContent = cdStreamNotice || "Official stream — nothing is hosted on this site.";
+    if (links) {
+      const L = t.links || {};
+      links.innerHTML =
+        (L.youtube ? `<a href="${esc(L.youtube)}" target="_blank" rel="noopener">Open on YouTube ↗</a>` : "") +
+        (L.apple ? `<a href="${esc(L.apple)}" target="_blank" rel="noopener">Apple Music ↗</a>` : "") +
+        (L.spotify ? `<a href="${esc(L.spotify)}" target="_blank" rel="noopener">Spotify ↗</a>` : "");
+    }
+  }
+
+  function cdFallbackToAlt(el, t) {
+    const alt = cdFallbackProv(t);
+    if (alt === "youtube" || cdProv[t.id] === alt) return;
+    cdProv[t.id] = alt;
+    cdStreamNotice = `YouTube embed didn't load here — switched to the official ${CD_PROV_LABEL[alt]} player.`;
+    destroyEmbed(el);
+    mountStream(el, false);
+  }
+
+  function mountStream(el, autoplay) {
+    const t = DATA.tracks[cdSel];
+    const host = el.querySelector("#cdEmbedHost");
+    if (!host || !t) return;
+    const prov = cdProviderFor(t);
+    const key = t.id + ":" + prov;
+    if (host.dataset.key === key && host.firstChild) {
+      if (prov === "youtube" && autoplay) {
+        if (cdYt.player && cdYt.ready) { try { cdYt.player.playVideo(); } catch (e) {} }
+        else cdYt.pendingPlay = true;
+      }
+      cdRenderEmbedMeta(el, t, prov);
+      updateCDUI(el);
+      return;
+    }
+    destroyEmbed(el);
+    host.dataset.key = key;
+    host.innerHTML = "";
+    cdRenderEmbedMeta(el, t, prov);
+
+    if (prov === "youtube") {
+      const slot = document.createElement("div");
+      slot.id = "cdYtSlot";
+      slot.className = "cd-embed-ytslot";
+      host.appendChild(slot);
+      cdYt.pendingPlay = !!autoplay;
+      ensureYtApi().then((YT) => {
+        if (host.dataset.key !== key || !document.body.contains(slot)) return;
+        cdYt.player = new YT.Player(slot, {
+          host: "https://www.youtube-nocookie.com",
+          videoId: t.youtubeId,
+          width: "100%",
+          height: "100%",
+          playerVars: { autoplay: 0, playsinline: 1, rel: 0, modestbranding: 1, controls: 1, iv_load_policy: 3, origin: window.location.origin },
+          events: {
+            onReady: () => {
+              if (host.dataset.key !== key) return;
+              cdYt.ready = true;
+              if (cdYt.pendingPlay) { cdYt.pendingPlay = false; try { cdYt.player.playVideo(); } catch (e) {} }
+              updateCDUI(el);
+            },
+            onStateChange: (e) => {
+              if (host.dataset.key !== key) return;
+              cdYt.playing = e.data === 1 || e.data === 3;
+              updateCDUI(el);
+            },
+            onError: () => {
+              if (host.dataset.key !== key) return;
+              cdFallbackToAlt(el, t);
+            }
+          }
+        });
+      }).catch(() => {
+        if (host.dataset.key !== key) return;
+        cdFallbackToAlt(el, t);
+      });
+    } else if (prov === "apple") {
+      const f = document.createElement("iframe");
+      f.className = "cd-embed-iframe";
+      f.src = `https://embed.music.apple.com/kr/song/${encodeURIComponent(t.appleId)}`;
+      f.title = `${t.title} — Apple Music official player`;
+      f.setAttribute("allow", "autoplay *; encrypted-media *; fullscreen *; clipboard-write");
+      f.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+      host.appendChild(f);
+    } else if (prov === "spotify") {
+      const f = document.createElement("iframe");
+      f.className = "cd-embed-iframe";
+      f.src = `https://open.spotify.com/embed/track/${encodeURIComponent(t.spotifyId)}?utm_source=generator&theme=0`;
+      f.title = `${t.title} — Spotify official player`;
+      f.setAttribute("allow", "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture");
+      f.setAttribute("loading", "lazy");
+      host.appendChild(f);
+    }
+    updateCDUI(el);
+  }
 
   function updateCDUI(el) {
     if (!el) el = state.apps.cd && state.apps.cd.el;
     if (!el) return;
-    const st = Sound.state();
-    const t = DATA.tracks[st.index] || DATA.tracks[0];
-    const cd = el.querySelector(".cd");
-    if (cd) cd.classList.toggle("is-playing", st.playing);
+    const t = DATA.tracks[cdSel] || DATA.tracks[0];
+    const prov = cdProviderFor(t);
+    const root = el.querySelector("#cdRoot");
+    if (root) {
+      root.classList.toggle("is-youtube", prov === "youtube");
+      root.classList.toggle("is-apple", prov === "apple");
+      root.classList.toggle("is-spotify", prov === "spotify");
+      root.classList.toggle("is-playing", prov === "youtube" && cdYt.playing);
+    }
     const playBtn = el.querySelector("#cdPlay");
-    if (playBtn) playBtn.setAttribute("aria-label", st.playing ? "Pause" : "Play");
+    if (playBtn) playBtn.setAttribute("aria-label", (prov === "youtube" && cdYt.playing) ? "Pause" : "Play");
     const t1 = el.querySelector("#cdNowTitle");
     if (t1) t1.textContent = t.title;
     const t2 = el.querySelector("#cdNowSub");
-    if (t2) t2.textContent = `${t.bpm} BPM · ${t.key} · ${t.mood}`;
-    el.querySelectorAll(".cd-track").forEach((b, i) => b.classList.toggle("is-active", i === st.index));
-    const loop = el.querySelector("#cdLoop");
-    if (loop) loop.textContent = "loop " + fmtTime(Sound.trackDuration(t.id));
+    if (t2) t2.textContent = t.sub || "";
+    el.querySelectorAll(".cd-track").forEach((b, i) => b.classList.toggle("is-active", i === cdSel));
   }
 
-  function startCDLoop(el) {
-    stopCDLoop();
-    const canvas = el.querySelector("#cdViz");
-    if (!canvas) return;
-    const g = canvas.getContext("2d");
-    const W = canvas.width, H = canvas.height;
-    const N = 36;
-
-    const draw = () => {
-      const app = state.apps.cd;
-      if (!app || app.status === "closed" || app.el.style.display === "none") { cdRaf = null; return; }
-      const st = Sound.state();
-      const prog = Sound.getProgress();
-      if (st.playing) cdLastElapsed = prog.elapsed;
-      const pct = prog.duration ? (Math.min(prog.elapsed, prog.duration) / prog.duration) * 100 : 0;
-      const fill = el.querySelector("#cdProgFill");
-      if (fill) fill.style.width = (st.playing ? pct : (prog.elapsed / prog.duration) * 100 || 0).toFixed(1) + "%";
-      const tEl = el.querySelector("#cdElapsed");
-      if (tEl) tEl.textContent = fmtTime(st.playing ? prog.elapsed : cdLastElapsed);
-
-      /* visualizer bars */
-      const bars = st.playing ? (Sound.getBars(N) || []) : [];
-      if (cdBars.length !== N) cdBars = new Array(N).fill(0);
-      g.clearRect(0, 0, W, H);
-      const gap = W / N;
-      const bw = gap * 0.52;
-      for (let i = 0; i < N; i++) {
-        const target = bars[i] || 0;
-        cdBars[i] += (target - cdBars[i]) * (target > cdBars[i] ? 0.45 : 0.12);
-        const bh = Math.max(6, cdBars[i] * H * 0.94);
-        const x = i * gap + (gap - bw) / 2;
-        const grd = g.createLinearGradient(0, H - bh, 0, H);
-        grd.addColorStop(0, "#f4f8fc");
-        grd.addColorStop(0.45, "#9fc1ec");
-        grd.addColorStop(1, "#4d80d4");
-        g.fillStyle = grd;
-        const r = bw / 2;
-        const yy = H - bh;
-        g.beginPath();
-        g.moveTo(x, H); g.lineTo(x, yy + r); g.arc(x + r, yy + r, r, Math.PI, 0); g.lineTo(x + bw, H); g.closePath();
-        g.fill();
-      }
-      cdRaf = requestAnimationFrame(draw);
-    };
-    cdRaf = requestAnimationFrame(draw);
+  function cdPlayPause(el) {
+    const t = DATA.tracks[cdSel];
+    if (!t || cdProviderFor(t) !== "youtube") return;
+    if (cdYt.playing) { try { cdYt.player.pauseVideo(); } catch (e) {} }
+    else if (cdYt.player && cdYt.ready) { try { cdYt.player.playVideo(); } catch (e) {} }
+    else mountStream(el, true);
   }
 
-  function stopCDLoop() {
-    if (cdRaf) { cancelAnimationFrame(cdRaf); cdRaf = null; }
+  function selectCDTrack(el, index, autoplay) {
+    const n = DATA.tracks.length;
+    const next = ((index % n) + n) % n;
+    if (next === cdSel) { cdPlayPause(el); return; }
+    destroyEmbed(el);
+    cdSel = next;
+    cdStreamNotice = "";
+    mountStream(el, autoplay);
+    updateCDUI(el);
   }
 
   function initCD(el) {
     if (!el._cdBound) {
       el._cdBound = true;
-      el.querySelector("#cdPlay").addEventListener("click", () => Sound.toggle());
-      el.querySelector("#cdPrev").addEventListener("click", () => {
-        if (Sound.state().playing) Sound.prev(); else { Sound.prev(); Sound.play(); }
-      });
-      el.querySelector("#cdNext").addEventListener("click", () => {
-        if (Sound.state().playing) Sound.next(); else { Sound.next(); Sound.play(); }
-      });
-      el.querySelector("#cdVol").addEventListener("input", (e) => Sound.setVolume(e.target.value / 100));
+      el.querySelector("#cdPlay").addEventListener("click", () => cdPlayPause(el));
+      el.querySelector("#cdPrev").addEventListener("click", () => selectCDTrack(el, cdSel - 1, true));
+      el.querySelector("#cdNext").addEventListener("click", () => selectCDTrack(el, cdSel + 1, true));
       el.querySelectorAll(".cd-track").forEach((b) => {
         b.addEventListener("click", () => {
           const i = parseInt(b.dataset.track, 10);
-          const st = Sound.state();
-          if (st.playing && st.index === i) Sound.pause();
-          else if (st.playing) Sound.selectTrack(i);
-          else { Sound.selectTrack(i); Sound.play(); }
+          if (i === cdSel) cdPlayPause(el);
+          else selectCDTrack(el, i, true);
         });
       });
-      el.querySelector("#cdViz").addEventListener("click", () => Sound.toggle());
+      el.querySelector("#cdProvSwitch").addEventListener("click", (e) => {
+        const b = e.target.closest("button[data-provider]");
+        if (!b) return;
+        const t = DATA.tracks[cdSel];
+        const p = b.dataset.provider;
+        if (!t || cdProviderFor(t) === p) return;
+        cdProv[t.id] = p;
+        cdStreamNotice = "";
+        destroyEmbed(el);
+        mountStream(el, false);
+        Sound.chime("tick");
+      });
     }
+    mountStream(el, false);
     updateCDUI(el);
-    startCDLoop(el);
   }
 
   /* ── Info ──────────────────────────────────────────────────── */
@@ -1067,6 +1203,8 @@
     return `
     <div class="win-app info-app">
       <div class="pad">
+        <div class="micro-head"><span class="mh-path">// SYS_INFO</span><span class="mh-led" aria-hidden="true"></span></div>
+        <div class="dither-strip" aria-hidden="true"></div>
         <div class="info-hero">
           <img src="assets/icons/hdd.png" alt="" class="info-hero-icon">
           <div>
@@ -1173,9 +1311,15 @@
     return `
     <div class="win-app lab-app">
       <div class="pad">
+        <div class="micro-head"><span class="mh-path">// CRT_LAB</span><span class="mh-led" aria-hidden="true"></span></div>
+        <div class="dither-strip" aria-hidden="true"></div>
         <div class="lab-head">
           <h2>CRT Lab</h2>
           <p>Live experiments applied to the whole desktop. Nothing leaves this page.</p>
+        </div>
+        <div class="lab-presets" role="group" aria-label="Display preset">
+          <button type="button" class="lab-preset${v.phosphor ? "" : " is-active"}" data-preset="silver">Silver Metal</button>
+          <button type="button" class="lab-preset${v.phosphor ? " is-active" : ""}" data-preset="phosphor"><i class="led-dot" aria-hidden="true"></i>Phosphor Green</button>
         </div>
         <div class="lab-sliders">
           ${row("labScan", "Scanlines", 0, 100, v.scan, "%")}
@@ -1189,7 +1333,7 @@
         </div>
         <div class="lab-preview">
           <div class="lab-crt">
-            <div class="lab-crt-screen"><img src="assets/wallpaper.jpg" alt=""><span class="lab-crt-scan"></span></div>
+            <div class="lab-crt-screen"><img src="assets/wallpaper-acid.jpg" alt=""><span class="lab-crt-scan"></span></div>
             <span class="lab-crt-led"></span>
           </div>
           <span class="lab-preview-cap">live preview · drag the sliders</span>
@@ -1201,11 +1345,24 @@
   function applyLab(persist) {
     const v = state.lab;
     const root = document.documentElement;
-    root.style.setProperty("--scan-op", (v.scan / 100 * 0.8).toFixed(3));
+    const phos = !!v.phosphor;
+    root.style.setProperty("--scan-op", (Math.max(phos ? 34 : 0, v.scan) / 100 * 0.8).toFixed(3));
     root.style.setProperty("--tint", v.tint + "deg");
     root.style.setProperty("--bloom", (v.bloom / 100).toFixed(3));
     root.style.setProperty("--contrast", String(v.contrast));
+    root.style.setProperty("--phosphor", phos ? "1" : "0");
+    root.dataset.phosphor = phos ? "1" : "0";
     if (persist !== false) lsSet(LS.lab, state.lab);
+  }
+
+  function togglePhosphor(force) {
+    state.lab.phosphor = typeof force === "boolean" ? (force ? 1 : 0) : (state.lab.phosphor ? 0 : 1);
+    applyLab(true);
+    const labEl = state.apps.lab && state.apps.lab.el;
+    if (labEl && labEl._labBound) {
+      $$(".lab-preset", labEl).forEach((b) => b.classList.toggle("is-active", (b.dataset.preset === "phosphor") === !!state.lab.phosphor));
+    }
+    toast(state.lab.phosphor ? "Phosphor Green · ON" : "Silver Metal · ON");
   }
 
   function updateLabLabels(el) {
@@ -1225,6 +1382,7 @@
       $("#labTint", el).value = state.lab.tint;
       $("#labBloom", el).value = state.lab.bloom;
       $("#labContrast", el).value = state.lab.contrast;
+      $$(".lab-preset", el).forEach((b) => b.classList.toggle("is-active", (b.dataset.preset === "phosphor") === !!state.lab.phosphor));
       updateLabLabels(el);
       return;
     }
@@ -1242,14 +1400,21 @@
     bind("labBloom", "bloom");
     bind("labContrast", "contrast");
 
+    el.querySelectorAll(".lab-preset").forEach((b) => {
+      b.addEventListener("click", () => {
+        togglePhosphor(b.dataset.preset === "phosphor");
+        Sound.chime("tick");
+      });
+    });
     el.querySelector("#labBubbles").addEventListener("click", () => { spawnBubbles(26); Sound.chime("pop"); });
     el.querySelector("#labReset").addEventListener("click", () => {
-      state.lab = { scan: 0, tint: 0, bloom: 0, contrast: 0 };
+      state.lab = { scan: 0, tint: 0, bloom: 0, contrast: 0, phosphor: 0 };
       applyLab(true);
       el.querySelector("#labScan").value = 0;
       el.querySelector("#labTint").value = 0;
       el.querySelector("#labBloom").value = 0;
       el.querySelector("#labContrast").value = 0;
+      $$(".lab-preset", el).forEach((b) => b.classList.toggle("is-active", b.dataset.preset === "silver"));
       updateLabLabels(el);
       toast("CRT reset");
     });
@@ -1294,11 +1459,12 @@
   function resetLayout() {
     state.positions = {};
     lsSet(LS.pos, {});
-    state.lab = { scan: 0, tint: 0, bloom: 0, contrast: 0 };
+    state.lab = { scan: 0, tint: 0, bloom: 0, contrast: 0, phosphor: 0 };
     applyLab(true);
     const labEl = state.apps.lab && state.apps.lab.el;
     if (labEl && labEl._labBound) {
       ["labScan", "labTint", "labBloom", "labContrast"].forEach((id) => { const n = labEl.querySelector("#" + id); if (n) n.value = 0; });
+      $$(".lab-preset", labEl).forEach((b) => b.classList.toggle("is-active", b.dataset.preset === "silver"));
       updateLabLabels(labEl);
     }
     closeAllApps();
@@ -1321,7 +1487,7 @@
   };
   const AFTER_OPEN = {
     work: (el) => { if (el._applyWorkView) { /* keep view */ } },
-    cd: (el) => { updateCDUI(el); startCDLoop(el); },
+    cd: (el) => { if (!el.querySelector("#cdEmbedHost").firstChild) mountStream(el, false); updateCDUI(el); },
     lab: (el) => initLab(el)
   };
 
@@ -1403,11 +1569,6 @@
     bindGlobals();
     tickClock();
     setInterval(tickClock, 1000);
-
-    /* audio → UI sync */
-    Sound.onChange = function () {
-      updateCDUI();
-    };
 
     /* reset sound button to off (default) */
     const sb = $("#soundToggle");
