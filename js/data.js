@@ -1,18 +1,17 @@
 /* ══════════════════════════════════════════════════════════════════
    eunbino.archive — data.js
    ──────────────────────────────────────────────────────────────────
-   Everything on the desktop is controlled from this single file.
-   Edit the text below, save, refresh — there is no build step.
+   All content lives here. Edit, save, refresh. No build step.
 
-   • site      → name, handle, links, About window lines
-   • desk.icons→ the desktop icons and where they sit (0–1 fractions)
-   • works     → the Work folder (projects: blurb, tags, links, preview)
-   • archive   → the Archive folder (visual notes / experiments)
-   • tracks    → the CD 01 playlist: 4 curated songs, each an official YouTube embed
-                  with an Apple Music / Spotify fallback embed (no audio files hosted)
-   • info      → the "About This Archive" spec sheet + update log
-   • contact   → the Contact card
-   • orbQuotes → lines the acid spiral orb may say
+   • site      → handle, links, About lines
+   • desk.icons→ desktop icons and their positions (0–1 fractions)
+   • works     → Work folder cards
+   • archive   → Archive contact sheet
+   • tracks    → CD 01: 4 songs, official YouTube embeds with an
+                  Apple Music / Spotify fallback (no audio hosted)
+   • info      → Info window spec sheet + notes
+   • contact   → Contact card
+   • orbQuotes → short lines the orb says when poked
    ══════════════════════════════════════════════════════════════════ */
 
 window.ARCHIVE_DATA = {
@@ -20,49 +19,40 @@ window.ARCHIVE_DATA = {
   site: {
     handle: "eunbino",
     domain: "eunbino.archive",
-    version: "2.0",
-    edition: "Silver Edition",
-    location: "Republic of Korea",
+    location: "KR",
     github: "https://github.com/eunbino",
-    email: "bidscope.kr@gmail.com",      /* public contact listed on the GitHub profile — change freely */
-    title: "eunbino — Portfolio & Web Archive v2.0",
-    role: "Software & Interactive Web Archive",
-    years: "Selected Works 2024–2026",
-    topics: "[ Tools · Interfaces · Web Experiments · Sound ]",
-    taglineKo: "작고 단단한 도구와 실험을 모아 둔 개인 아카이브.",
-    quote: "Small, deterministic, and quietly made.",
-    aboutTip: "Double-click an icon to open · drag to rearrange"
+    email: "bidscope.kr@gmail.com",
+    about: [
+      "small web tools and notes.",
+      "mostly built for myself."
+    ],
+    aboutTip: "double-click opens · drag moves"
   },
 
   /* ── Desktop icons ───────────────────────────────────────────
-     x / y are CENTRE positions as fractions of the desktop area
-     (0 = left/top edge, 1 = right/bottom). Drag an icon on the
-     desktop to move it; the layout is remembered in localStorage. */
+     x / y are CENTRE positions as fractions of the desktop area.
+     Dragging saves the layout to localStorage. */
   desk: {
     icons: [
-      { id: "work",    label: "Work",      icon: "assets/icons/folder.png",         app: "work",    x: 0.070, y: 0.105 },
-      { id: "archive", label: "Archive",   icon: "assets/icons/folder-archive.png", app: "archive", x: 0.070, y: 0.375 },
-      { id: "cd",      label: "CD 01",     icon: "assets/icons/cd.png",             app: "cd",      x: 0.650, y: 0.185 },
-      { id: "info",    label: "Info",      icon: "assets/icons/hdd.png",            app: "info",    x: 0.905, y: 0.115 },
-      { id: "contact", label: "@",         icon: "assets/icons/at.png",             app: "contact", x: 0.150, y: 0.705 },
-      { id: "orb",     label: "orb",       icon: "assets/icons/orb.png",            app: "orb",     x: 0.340, y: 0.700 },
-      { id: "lab",     label: "Lab",       icon: "assets/icons/crt.png",            app: "lab",     x: 0.495, y: 0.760 }
+      { id: "work",    label: "Work",    icon: "assets/icons/folder.png",         app: "work",    x: 0.070, y: 0.105 },
+      { id: "archive", label: "Archive", icon: "assets/icons/folder-archive.png", app: "archive", x: 0.070, y: 0.375 },
+      { id: "cd",      label: "CD 01",   icon: "assets/icons/cd.png",             app: "cd",      x: 0.650, y: 0.185 },
+      { id: "info",    label: "Info",    icon: "assets/icons/hdd.png",            app: "info",    x: 0.905, y: 0.115 },
+      { id: "contact", label: "@",       icon: "assets/icons/at.png",             app: "contact", x: 0.150, y: 0.705 },
+      { id: "orb",     label: "orb",     icon: "assets/icons/orb.png",            app: "orb",     x: 0.340, y: 0.700 },
+      { id: "lab",     label: "Lab",     icon: "assets/icons/crt.png",            app: "lab",     x: 0.495, y: 0.760 }
     ]
   },
 
   /* ── Work folder ─────────────────────────────────────────────
-     Swap these for anything you like. Each entry:
-       title, year, blurb, tags[], accent (hex), preview.url,
-       preview.type: "web" | "table" | "code"
-       links: { live, source }  (either may be omitted)
-     preview.code is a few mono lines shown in the card thumbnail. */
+     title, year, blurb, tags[], accent, preview, links{live, source} */
   works: [
     {
       title: "BidScope RFP Radar",
       year: "2026",
-      blurb: "Korean public-procurement RFP radar. Reads a KONEPS bid notice and lays it out as a one-sheet brief — summary, eligibility checks, price range. Bilingual KR / EN.",
-      tags: ["Vanilla JS", "HTML", "CSS"],
-      accent: "#3b7ddd",
+      blurb: "Turns a KONEPS bid notice into a one-page brief: summary, eligibility, price range. KR / EN.",
+      tags: ["JS", "HTML", "CSS"],
+      accent: "#1f6b34",
       preview: {
         type: "web",
         url: "eunbino.github.io/bidscope-rfp-radar",
@@ -78,9 +68,9 @@ window.ARCHIVE_DATA = {
     {
       title: "Coldlink — Food B2B",
       year: "2026",
-      blurb: "Order & outbound dashboard for food B2B: lots, shelf life, margin and an iCount CSV export, all in one calm table.",
+      blurb: "Order and outbound dashboard for food B2B: lots, shelf life, margin, CSV export.",
       tags: ["HTML", "CSS", "JS"],
-      accent: "#2e8b6a",
+      accent: "#0f6b74",
       preview: {
         type: "table",
         url: "eunbino.github.io/coldlink-food-b2b",
@@ -99,9 +89,9 @@ window.ARCHIVE_DATA = {
     {
       title: "kr-rfp-parser",
       year: "2026",
-      blurb: "Rule-based Python parser for Korean bid notice text (KONEPS / G2B). Regex and fixed rules only — no model, no network. Same input, same JSON, every time.",
-      tags: ["Python", "CLI", "Parser"],
-      accent: "#4c63d2",
+      blurb: "Regex parser for Korean bid notice text (KONEPS / G2B). No model, no network.",
+      tags: ["Python", "CLI"],
+      accent: "#1a1a1a",
       preview: {
         type: "code",
         url: "github.com/eunbino/kr-rfp-parser",
@@ -119,9 +109,9 @@ window.ARCHIVE_DATA = {
     {
       title: "kr-biz-validator",
       year: "2026",
-      blurb: "Korean B2B validation helpers: business-registration-number checksum, company-name normalisation & dedupe, VAT splitting, and business-day D-day maths. Standard library only.",
+      blurb: "Korean B2B helpers: business number checksum, name dedupe, VAT split, D-day. stdlib only.",
       tags: ["Python", "Library"],
-      accent: "#6a5bc9",
+      accent: "#3f5a12",
       preview: {
         type: "code",
         url: "github.com/eunbino/kr-biz-validator",
@@ -139,9 +129,9 @@ window.ARCHIVE_DATA = {
     {
       title: "py-report-automation",
       year: "2026",
-      blurb: "Reads a sales CSV / JSON export and writes a readable Markdown or single-file HTML report: KPIs, store & category splits, weekday profile and weekday-adjusted anomaly detection. No pandas.",
-      tags: ["Python", "CLI", "Reports"],
-      accent: "#c26a3a",
+      blurb: "Sales CSV / JSON in, Markdown or HTML report out: KPIs, splits, weekday anomalies. No pandas.",
+      tags: ["Python", "CLI"],
+      accent: "#8a4a12",
       preview: {
         type: "code",
         url: "eunbino.github.io/py-report-automation",
@@ -160,9 +150,9 @@ window.ARCHIVE_DATA = {
     {
       title: "booking-reminder-automation",
       year: "2026",
-      blurb: "Plans confirmation, day-before, same-day, no-show follow-up and review-request messages for small appointment shops — and queues them in an outbox ready for any SMS gateway.",
+      blurb: "Queues confirmation, day-before, no-show and review messages for appointment shops.",
       tags: ["Python", "Automation"],
-      accent: "#b3568c",
+      accent: "#6b2447",
       preview: {
         type: "code",
         url: "eunbino.github.io/booking-reminder-automation",
@@ -180,98 +170,28 @@ window.ARCHIVE_DATA = {
     }
   ],
 
-  /* ── Archive folder ──────────────────────────────────────────
-     Curated visual notes & experiments. `image` can be any path,
-     `action` opens an app on the desktop (cd, lab, contact, orb). */
+  /* ── Archive contact sheet ───────────────────────────────────
+     title = file name shown under the thumbnail
+     kind  = file type tag · blurb = one short note
+     action (optional) opens an app on the desktop. */
   archive: [
-    {
-      title: "Liquid Chrome Ribbon",
-      year: "2026",
-      kind: "Wallpaper",
-      image: "assets/wallpaper-acid.webp",
-      blurb: "One continuous wave of mercury sweeping across brushed silver-charcoal, cut by acid-green Bayer dither fields, radar rings and VHS pixel-sort streaks. The centrepiece the whole desktop is arranged around."
-    },
-    {
-      title: "Acid Ring Hypnosis",
-      year: "2026",
-      kind: "Print",
-      image: "assets/art/acid-rings.webp",
-      blurb: "Concentric radar rings and a spiral target orb in pure 1-bit phosphor green on black — risograph halftone dots, striped light rays and thin lemon echo lines."
-    },
-    {
-      title: "VHS Violet Glitch",
-      year: "2026",
-      kind: "Glitch",
-      image: "assets/art/vhs-violet.webp",
-      blurb: "Horizontal scanline smears and checkerboard dither blocks in acid violet, magenta, cyan and lime — analog tape tracking bent into a colour field."
-    },
-    {
-      title: "Thermal Chrome",
-      year: "2026",
-      kind: "Dither",
-      image: "assets/art/thermal-chrome.webp",
-      blurb: "An iridescent chrome splash against pure black, mapped like a thermal camera — phosphor green into cyan, hot magenta and acid yellow with grain."
-    },
-    {
-      title: "Bayer Tide",
-      year: "2026",
-      kind: "Texture",
-      image: "assets/art/bayer-tide.webp",
-      blurb: "A single glowing halftone wave field rolling across black — concentric arcs, glitch strips on the horizon and 1-bit bitmap dot texture."
-    },
-    {
-      title: "CD 01 — Curated Streams",
-      year: "2026",
-      kind: "Sound",
-      image: "assets/icons/cd.png",
-      blurb: "Four curated songs played straight from their official YouTube embeds — Jaakko Eino Kalevi, Daniel Caesar, youra, ADOY — with an Apple Music or Spotify player as backup. No audio files are hosted here.",
-      action: "cd",
-      cta: "Open CD 01"
-    },
-    {
-      title: "CRT Lab",
-      year: "2026",
-      kind: "Experiment",
-      image: "assets/icons/crt.png",
-      blurb: "A tiny control room for the whole desktop: scanlines, chrome tint, bloom, contrast and a Phosphor Green preset — plus a bubble machine for good measure.",
-      action: "lab",
-      cta: "Open Lab"
-    },
-    {
-      title: "Acid Spiral Orb",
-      year: "2026",
-      kind: "Icon",
-      image: "assets/icons/orb.png",
-      blurb: "A hypnotic black and phosphor-green spiral orb, 1-bit Bayer dither inside a liquid-chrome rim. It lives on the desktop — click it once and it spins, splits into RGB and usually has a line ready.",
-      action: "orb",
-      cta: "Poke the orb"
-    },
-    {
-      title: "Silver Folders",
-      year: "2026",
-      kind: "Icons",
-      image: "assets/icons/folder.png",
-      blurb: "Two glassy Aqua folders: sky blue for Work, cool periwinkle for Archive. Every icon on the desk is a single 256 px PNG."
-    },
-    {
-      title: "Liquid @",
-      year: "2026",
-      kind: "Icons",
-      image: "assets/icons/at.png",
-      blurb: "A mirror-chrome at-sign with a cool blue highlight. It opens the contact card — copy the handle or drop a mail.",
-      action: "contact",
-      cta: "Open Contact"
-    }
+    { title: "01_mercury.webp", kind: "webp", year: "2026", image: "assets/wallpaper-acid.webp",      blurb: "desktop wallpaper" },
+    { title: "02_rings.webp",   kind: "webp", year: "2026", image: "assets/art/acid-rings.webp",       blurb: "dither test" },
+    { title: "03_vhs.webp",     kind: "webp", year: "2026", image: "assets/art/vhs-violet.webp",       blurb: "glitch pass" },
+    { title: "04_thermal.webp", kind: "webp", year: "2026", image: "assets/art/thermal-chrome.webp",   blurb: "chrome, heat map" },
+    { title: "05_tide.webp",    kind: "webp", year: "2026", image: "assets/art/bayer-tide.webp",       blurb: "halftone wave" },
+    { title: "06_cd.png",       kind: "png",  year: "2026", image: "assets/icons/cd.png",              blurb: "4 tracks · official embeds", action: "cd",      cta: "open CD 01" },
+    { title: "07_crt.png",      kind: "png",  year: "2026", image: "assets/icons/crt.png",             blurb: "scanlines, tint, bloom",       action: "lab",     cta: "open Lab" },
+    { title: "08_orb.png",      kind: "png",  year: "2026", image: "assets/icons/orb.png",             blurb: "orb",                          action: "orb",     cta: "poke it" },
+    { title: "09_work.png",     kind: "png",  year: "2026", image: "assets/icons/folder.png",          blurb: "work folder",                  action: "work",    cta: "open Work" },
+    { title: "10_archive.png",  kind: "png",  year: "2026", image: "assets/icons/folder-archive.png",  blurb: "archive folder",               action: "archive", cta: "open Archive" },
+    { title: "11_at.png",       kind: "png",  year: "2026", image: "assets/icons/at.png",              blurb: "contact",                      action: "contact", cta: "open Contact" }
   ],
 
   /* ── CD 01 tracks ─────────────────────────────────────────────
-     Curated official streams only — nothing is hosted here.
-       youtubeId → official YouTube video (played via the IFrame API)
-       appleId   → Apple Music song id   (fallback embed)
-       spotifyId → Spotify track id      (fallback embed)
-     YouTube is tried first; if it refuses to embed, the player
-     switches to the track's Apple Music / Spotify embed. The list
-     reads top to bottom as Track 01, 02, 03, 04. */
+     Official streams only — nothing is hosted here.
+       youtubeId → official YouTube video (IFrame API)
+       appleId / spotifyId → fallback embeds */
   tracks: [
     {
       id: "jaakko-who-put-the-bomb",
@@ -325,44 +245,40 @@ window.ARCHIVE_DATA = {
 
   /* ── Info window ───────────────────────────────────────────── */
   info: {
-    name: "Archive OS",
+    name: "eunbino.archive",
     specs: [
-      ["System",     "Archive OS 2.0 “Silver”"],
-      ["Machine",    "eunbino.archive"],
-      ["Display",    "Liquid Chrome · fluid / responsive"],
-      ["Chip",       "Vanilla JS — no framework, no build step"],
-      ["Memory",     "localStorage · icon layout, sound, CRT"],
-      ["Audio",      "CD 01 — official YouTube embeds (Apple Music / Spotify fallback)"],
-      ["Graphics",   "7 keyed PNG icons · CSS Aqua chrome"],
-      ["Storage",    "js/data.js — one editable file"],
-      ["Network",    "github.com/eunbino"]
+      ["what",   "personal web archive"],
+      ["stack",  "html · css · js — no build step"],
+      ["content","js/data.js"],
+      ["icons",  "256px png + 1 svg"],
+      ["host",   "github pages"],
+      ["source", "github.com/eunbino"]
     ],
-    changelog: [
-      ["v2.2", "Dec 2026", "Desktop mascot swapped — the pixel dolphin is now a 1-bit acid-green spiral orb with a liquid-chrome rim."],
-      ["v2.1", "Dec 2026", "CD 01 is now a 4-track curated playlist — official YouTube embeds (Apple Music / Spotify fallback), nothing hosted."],
-      ["v2.0", "Dec 2026", "Silver rebuild — liquid chrome wallpaper, custom icon set, Web Audio CD player, CRT Lab."],
-      ["v1.0", "2026", "First archive desk — draggable icons, Aqua windows, dock."]
+    notes: [
+      ["dec 2026", "icons redone — obsidian, chrome, acid green"],
+      ["dec 2026", "cd 01: four tracks, official embeds only"],
+      ["dec 2026", "site up"]
     ]
   },
 
   /* ── Contact window ────────────────────────────────────────── */
   contact: {
-    heading: "Say hello.",
-    blurb: "Open to small, interesting web builds and quiet collaborations. Drop a line any time — usually replies within a couple of days.",
-    note: "The cleanest way to reach me is GitHub or email."
+    heading: "Contact",
+    blurb: "Email or GitHub. I check both most days.",
+    note: "No form. Copy whichever address you want."
   },
 
   /* ── Orb lines ─────────────────────────────────────────────── */
   orbQuotes: [
-    "you're looking into the spiral. the spiral is looking back.",
-    "one bit: black or green. that's the whole truth.",
-    "dither is just honesty at low resolution.",
-    "chrome on the outside. phosphor on the inside.",
-    "don't stare too long. or do.",
-    "the eye doesn't blink. it glitches.",
-    "rgb split: the world is slightly out of register.",
-    "everything here is editable — even this line.",
-    "drag me and i'll remember where i landed.",
-    "click again. i have infinite depth."
+    "ok",
+    "still loading",
+    "don't stare",
+    "no signal",
+    "3:14 am",
+    "test",
+    "hi",
+    "zzz",
+    "click again",
+    "..."
   ]
 };

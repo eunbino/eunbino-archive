@@ -224,7 +224,7 @@
     b.classList.toggle("is-on", state.soundOn);
     b.setAttribute("aria-pressed", state.soundOn ? "true" : "false");
     b.title = state.soundOn ? "Sound on" : "Sound off";
-    toast(state.soundOn ? "UI sound on — open a window to hear it" : "UI sound off");
+    toast(state.soundOn ? "sound on" : "sound off");
   }
 
   /* ══════════════════════════════════════════════════════════════
@@ -410,13 +410,13 @@
      WINDOW SYSTEM
      ══════════════════════════════════════════════════════════════ */
   const APPS = {
-    about:   { title: "About",   width: 448, height: 308, anchor: "br",     build: buildAbout },
+    about:   { title: "About",   width: 448, height: 252, anchor: "br",     build: buildAbout },
     work:    { title: "Work",    width: 792, height: 548, anchor: "center", build: buildWork },
     archive: { title: "Archive", width: 792, height: 576, anchor: "center", build: buildArchive },
     cd:      { title: "CD 01",   width: 452, height: 648, anchor: "center", build: buildCD },
-    info:    { title: "Info",    width: 480, height: 648, anchor: "center", build: buildInfo },
-    contact: { title: "Contact", width: 436, height: 372, anchor: "center", build: buildContact },
-    lab:     { title: "Lab",     width: 496, height: 566, anchor: "center", build: buildLab }
+    info:    { title: "Info",    width: 480, height: 464, anchor: "center", build: buildInfo },
+    contact: { title: "Contact", width: 436, height: 284, anchor: "center", build: buildContact },
+    lab:     { title: "Lab",     width: 496, height: 496, anchor: "center", build: buildLab }
   };
 
   const DOCK_APPS = [
@@ -705,18 +705,16 @@
     return `
     <div class="win-app about-app">
       <div class="pad">
-        <div class="micro-head"><span class="mh-path">// ARCHIVE_v2.0</span><span class="mh-led" aria-hidden="true"></span></div>
-        <div class="dither-strip" aria-hidden="true"></div>
-        <div class="about-title"><strong>${esc(s.handle)}</strong> — ${esc(s.title.replace(s.handle + " — ", ""))}</div>
-        <p class="about-role">${esc(s.role)}</p>
-        <p class="about-line">${esc(s.location)} · ${esc(s.years)}</p>
-        <p class="about-topics">${esc(s.topics)}</p>
-        <p class="about-ko">${esc(s.taglineKo)}</p>
-        <p class="about-contact">Contact: <a href="${esc(s.github)}" target="_blank" rel="noopener">${esc(s.github.replace(/^https?:\/\//, ""))}</a></p>
-        <p class="about-quote">“${esc(s.quote)}”</p>
-        <div class="about-foot">
-          <img src="assets/icons/crt.png" alt="" class="about-foot-ico">
-          <span>${esc(s.aboutTip)}</span>
+        <div class="about-doc">
+          <div class="about-head"><strong>${esc(s.handle)}</strong><span>${esc(s.location)}</span></div>
+          <div class="about-body">
+            ${(s.about || []).map((l) => `<p class="about-line">${esc(l)}</p>`).join("")}
+            <p class="about-links">
+              <a href="${esc(s.github)}" target="_blank" rel="noopener">${esc(s.github.replace(/^https?:\/\//, ""))}</a>
+              <a href="mailto:${esc(s.email)}">${esc(s.email)}</a>
+            </p>
+          </div>
+          <p class="about-tip">${esc(s.aboutTip)}</p>
         </div>
       </div>
     </div>`;
@@ -846,23 +844,25 @@
       openApp("work");
       if (state.apps.work && state.apps.work.el._applyWorkView) state.apps.work.el._applyWorkView(state.workView);
     }
-    toast("Work view · " + (state.workView === "grid" ? "Grid" : "List"));
+    toast("work · " + state.workView);
   }
 
   /* ── Archive ───────────────────────────────────────────────── */
   function buildArchive() {
-    const items = DATA.archive.map((a, i) => `
+    const items = DATA.archive.map((a, i) => {
+      const wide = /wallpaper|art\//.test(a.image || "");
+      return `
       <button type="button" class="arch-card" data-arch="${i}">
-        <div class="arch-thumb${/wallpaper|art\//.test(a.image || "") ? " is-cover" : ""}"><img src="${esc(a.image)}" alt="" loading="lazy" draggable="false"></div>
-        <div class="arch-meta"><span class="arch-kind">${esc(a.kind)}</span><span>${esc(a.year || "")}</span></div>
-        <h3>${esc(a.title)}</h3>
-        <p>${esc(a.blurb)}</p>
-      </button>`).join("");
+        <div class="arch-thumb ${wide ? "is-wide" : "is-icon"}"><img src="${esc(a.image)}" alt="" loading="lazy" draggable="false"></div>
+        <div class="arch-meta"><span class="arch-file">${esc(a.title)}</span><span class="arch-year">${esc(a.year || "")}</span></div>
+        <span class="arch-note">${esc(a.blurb)}</span>
+      </button>`;
+    }).join("");
     return `
     <div class="win-app archive-app">
       <div class="app-toolbar">
-        <span class="toolbar-title">Curated visual notes &amp; small experiments</span>
-        <span class="toolbar-meta">${DATA.archive.length} items</span>
+        <span class="toolbar-title">contact sheet</span>
+        <span class="toolbar-meta">${DATA.archive.length} files</span>
       </div>
       <div class="pad work-scroll">
         <div class="arch-grid">${items}</div>
@@ -921,7 +921,7 @@
     lb.addEventListener("pointerdown", (e) => { if (e.target === lb) closeLightbox(); });
   }
 
-  /* ── CD 01 player — curated official streams ──────────────────
+  /* ── CD 01 player — official streams ───────────────────────────
      The playlist holds official YouTube embeds only. Nothing is
      hosted here: YouTube plays through the IFrame Player API, and
      when YouTube refuses to embed (error / blocked region) the
@@ -957,13 +957,12 @@
     <div class="win-app cd-app">
       <div class="pad cd-scroll">
         <div class="cd is-stream" id="cdRoot">
-          <div class="dither-strip cd-dither" aria-hidden="true"></div>
           <div class="cd-stage">
             <span class="cd-halo" aria-hidden="true"></span>
             <div class="cd-disc" aria-hidden="true"><span class="cd-sheen"></span></div>
           </div>
           <div class="cd-now">
-            <span class="cd-now-tag" id="cdNowTag">NOW PLAYING · OFFICIAL STREAM</span>
+            <span class="cd-now-tag" id="cdNowTag">now playing</span>
             <span class="cd-now-title" id="cdNowTitle">${esc(t0.title)}</span>
             <span class="cd-now-sub" id="cdNowSub">${esc(t0.sub || "")}</span>
           </div>
@@ -974,7 +973,7 @@
             </div>
             <div class="cd-embed-frame"><div class="cd-embed-host" id="cdEmbedHost"></div></div>
             <div class="cd-embed-foot">
-              <span class="cd-embed-note" id="cdEmbedNote">Official stream — nothing is hosted on this site.</span>
+              <span class="cd-embed-note" id="cdEmbedNote">official embeds only — nothing hosted here.</span>
               <span class="cd-embed-links" id="cdEmbedLinks"></span>
             </div>
           </div>
@@ -991,7 +990,7 @@
                 <span class="cd-meta">${esc(t.meta || "")}</span>
               </button></li>`).join("")}
           </ol>
-          <p class="cd-note" id="cdNote">Official YouTube embeds with an Apple Music / Spotify fallback · no audio files are hosted here.</p>
+          <p class="cd-note" id="cdNote">official YouTube embeds · Apple Music / Spotify fallback · no audio files hosted</p>
         </div>
       </div>
     </div>`;
@@ -1032,7 +1031,7 @@
       ).join("");
     }
     if (tag) tag.textContent = CD_PROV_TAG[prov] || "OFFICIAL EMBED";
-    if (note) note.textContent = cdStreamNotice || "Official stream — nothing is hosted on this site.";
+    if (note) note.textContent = cdStreamNotice || "official embeds only — nothing hosted here.";
     if (links) {
       const L = t.links || {};
       links.innerHTML =
@@ -1046,7 +1045,7 @@
     const alt = cdFallbackProv(t);
     if (alt === "youtube" || cdProv[t.id] === alt) return;
     cdProv[t.id] = alt;
-    cdStreamNotice = `YouTube embed didn't load here — switched to the official ${CD_PROV_LABEL[alt]} player.`;
+    cdStreamNotice = `YouTube didn't load — using the official ${CD_PROV_LABEL[alt]} player.`;
     destroyEmbed(el);
     mountStream(el, false);
   }
@@ -1203,26 +1202,24 @@
     return `
     <div class="win-app info-app">
       <div class="pad">
-        <div class="micro-head"><span class="mh-path">// SYS_INFO</span><span class="mh-led" aria-hidden="true"></span></div>
-        <div class="dither-strip" aria-hidden="true"></div>
         <div class="info-hero">
           <img src="assets/icons/hdd.png" alt="" class="info-hero-icon">
           <div>
-            <h2>${esc(info.name)} <span>${esc(s.version)}</span></h2>
-            <p>“${esc(s.edition)}” · ${esc(s.domain)}</p>
+            <h2>${esc(info.name)}</h2>
+            <p>${esc(s.location)} · github pages</p>
           </div>
         </div>
         <dl class="spec-list">
           ${info.specs.map(([k, v]) => `<div class="spec-row"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}
         </dl>
         <div class="info-actions">
-          <button type="button" class="aqua-btn" id="infoResetBtn">Reset Icon Layout</button>
+          <button type="button" class="aqua-btn" id="infoResetBtn">Reset layout</button>
           <a class="aqua-btn aqua-btn-alt" href="${esc(s.github)}" target="_blank" rel="noopener">GitHub ↗</a>
         </div>
         <div class="info-log">
-          <h4>Update Log</h4>
+          <h4>notes</h4>
           <ul>
-            ${info.changelog.map(([v, d, t]) => `<li><span class="log-v">${esc(v)}</span><span class="log-d">${esc(d)}</span><span class="log-t">${esc(t)}</span></li>`).join("")}
+            ${info.notes.map(([d, t]) => `<li><span class="log-d">${esc(d)}</span><span class="log-t">${esc(t)}</span></li>`).join("")}
           </ul>
         </div>
       </div>
@@ -1289,9 +1286,9 @@
         copyText(btn.dataset.copy).then(() => {
           const old = btn.dataset.label || btn.textContent;
           btn.dataset.label = old;
-          btn.textContent = "Copied ✓";
+          btn.textContent = "copied";
           btn.classList.add("is-copied");
-          toast("Copied to clipboard — " + btn.dataset.copy);
+          toast("copied — " + btn.dataset.copy);
           Sound.chime("tick");
           setTimeout(() => { btn.textContent = btn.dataset.label || "Copy"; btn.classList.remove("is-copied"); }, 1600);
         });
@@ -1311,11 +1308,9 @@
     return `
     <div class="win-app lab-app">
       <div class="pad">
-        <div class="micro-head"><span class="mh-path">// CRT_LAB</span><span class="mh-led" aria-hidden="true"></span></div>
-        <div class="dither-strip" aria-hidden="true"></div>
         <div class="lab-head">
-          <h2>CRT Lab</h2>
-          <p>Live experiments applied to the whole desktop. Nothing leaves this page.</p>
+          <h2>lab</h2>
+          <p>applies to the whole desktop. nothing is sent anywhere.</p>
         </div>
         <div class="lab-presets" role="group" aria-label="Display preset">
           <button type="button" class="lab-preset${v.phosphor ? "" : " is-active"}" data-preset="silver">Silver Metal</button>
@@ -1336,7 +1331,7 @@
             <div class="lab-crt-screen"><img src="assets/wallpaper-acid.jpg" alt=""><span class="lab-crt-scan"></span></div>
             <span class="lab-crt-led"></span>
           </div>
-          <span class="lab-preview-cap">live preview · drag the sliders</span>
+          <span class="lab-preview-cap">preview</span>
         </div>
       </div>
     </div>`;
@@ -1470,7 +1465,7 @@
     closeAllApps();
     layoutIcons();
     Sound.chime("close");
-    toast("Layout reset — all icons back to their places");
+    toast("layout reset");
     if (!isMobile()) setTimeout(() => openApp("about"), 180);
   }
 
