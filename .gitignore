@@ -1,5 +1,6 @@
 # local QA screenshots (kept in the workspace, not deployed)
 screenshots/
+qa/
 
 # OS / editor noise
 .DS_Store

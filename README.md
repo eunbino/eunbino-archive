@@ -29,7 +29,7 @@ Also included:
 - **Dock** — quick launch, active & minimized marks, hover magnification
 - **Freeform icon layout** — drag any icon; positions are saved to `localStorage`
 - **Keyboard** — `⌘/Ctrl + 1…4` open About / Work / Archive / CD 01 · `⌘/Ctrl + W` close · `⌘/Ctrl + M` minimize · `Esc` closes menus & previews
-- **Mobile (≤ 768 px)** — icons snap to a grid; a tap opens a bottom sheet
+- **Mobile (≤ 768 px)** — icons snap to a full-height 2-column grid (six apps in a 2×3 grid, the orb centred across the last row); a tap opens a bottom sheet
 - **Phosphor Green mode** — switch from `Lab → Phosphor Green` (or `View → Toggle Phosphor Green`)
 
 ## Edit everything in one file
