@@ -1,7 +1,7 @@
 # eunbino.archive
 
 Personal web archive that runs as a small desktop in the browser.
-Draggable icons on a liquid-chrome / acid-green wallpaper, plain paper windows,
+Draggable icons on a holographic liquid-chrome wallpaper, plain paper windows,
 a dock, a CD player for four official streams, and a small display lab.
 
 Pure HTML + CSS + vanilla JS. No framework, no build step, no audio files hosted.
@@ -80,8 +80,10 @@ css/style.css         raw acid skin: paper windows, 1px rules, dock, mobile shee
 js/data.js            ← editable content (everything on the desktop)
 js/app.js             desktop OS: icons, windows, dock, menus, lightbox, lab
 js/audio.js           Web Audio UI chimes only (window open/close/tick/bubble)
-assets/wallpaper-acid*.{webp,jpg}   liquid chrome × acid-green halftone wallpaper (desktop + mobile)
-assets/art/           4 abstract acid / dither / VHS artwork files for the Archive
+assets/art/thermal-chrome.webp      holographic liquid-chrome wallpaper (desktop + mobile, 1280×800)
+assets/wallpaper-thermal.jpg        JPEG fallback for the wallpaper (og:image, legacy <img>)
+assets/wallpaper-acid*.{webp,jpg}   previous acid-green wallpaper (used by Archive 01_mercury)
+assets/art/           abstract acid / dither / VHS / thermal artwork files for the Archive
 assets/icons/         7 custom 256 px PNG icons + doc icon (SVG)
 docs/preview.jpg      README preview
 ```

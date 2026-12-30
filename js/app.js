@@ -1374,7 +1374,7 @@
         </div>
         <div class="lab-preview">
           <div class="lab-crt">
-            <div class="lab-crt-screen"><img src="assets/wallpaper-acid.jpg" alt=""><span class="lab-crt-scan"></span></div>
+            <div class="lab-crt-screen"><img src="assets/wallpaper-thermal.jpg" alt=""><span class="lab-crt-scan"></span></div>
             <span class="lab-crt-led"></span>
           </div>
           <span class="lab-preview-cap">preview</span>
