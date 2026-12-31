@@ -26,7 +26,7 @@
 
   const LS = {
     pos: "eunbino.archive.positions.v1",
-    lab: "eunbino.archive.lab.v1",
+    lab: "eunbino.archive.lab.v2",
     workView: "eunbino.archive.workview.v1"
   };
   function lsGet(key, fallback) {
@@ -46,7 +46,7 @@
     apps: {},                // id → { id, el, status, placed }
     cascade: 0,
     workView: lsGet(LS.workView, "grid") || "grid",
-    lab: Object.assign({ scan: 0, tint: 0, bloom: 0, contrast: 0, phosphor: 0 }, lsGet(LS.lab, {}) || {}),
+    lab: Object.assign({ scan: 0, tint: 0, bloom: 0, contrast: 0, phosphor: 1 }, lsGet(LS.lab, {}) || {}),
     soundOn: false,
     orbTick: 0,
     viewers: {}              // app id → { idx, playing, timer }
@@ -292,6 +292,12 @@
       const stored = state.positions[icon.id] || { x: icon.x, y: icon.y };
       btn.style.left = (stored.x * 100).toFixed(3) + "%";
       btn.style.top = (stored.y * 100).toFixed(3) + "%";
+      btn.style.setProperty("--w", (icon.size || 82) + "px");
+      btn.style.setProperty("--wm", (icon.msize || icon.size || 120) + "px");
+      btn.style.setProperty("--dur", (icon.dur || 7.4) + "s");
+      btn.style.setProperty("--delay", "-" + (icon.delay || 0) + "s");
+      btn.style.setProperty("--sway", String(icon.sway != null ? icon.sway : 1.2));
+      btn.style.setProperty("--rot", "0deg");
       btn.setAttribute("aria-label", icon.label + (icon.app === "orb" ? " — poke the orb" : " — open " + icon.label));
       btn.innerHTML =
         `<span class="desk-icon-img"><img src="${esc(icon.icon)}" alt="" draggable="false"></span>` +
@@ -302,32 +308,37 @@
     layoutIcons();
   }
 
+  /* phones scroll a taller collage canvas so the icons can be large */
+  const M_CANVAS = 1360;
+
   function layoutIcons() {
     const desk = $("#desktop");
-    const W = desk.clientWidth, H = desk.clientHeight;
-    if (isMobile()) {
-      $$(".desk-icon", desk).forEach((btn) => { btn.style.left = ""; btn.style.top = ""; });
-      return;
-    }
+    const mobile = isMobile();
+    const W = desk.clientWidth;
+    const H = mobile ? M_CANVAS : desk.clientHeight;
+    if (!W || !H) return;
     const dock = $("#dock");
-    const dockTop = dock ? (H - dock.offsetHeight - 24) : H - 24;
+    const dockTop = mobile ? H - 6 : (dock && dock.offsetHeight ? H - dock.offsetHeight - 24 : H - 24);
+    const edge = mobile ? 6 : 4;
     const items = [];
     $$(".desk-icon", desk).forEach((btn) => {
       const icon = DATA.desk.icons.find((i) => i.id === btn.dataset.id);
       if (!icon) return;
-      const pos = state.positions[icon.id] || { x: icon.x, y: icon.y };
+      const pos = mobile
+        ? { x: icon.mx != null ? icon.mx : icon.x, y: icon.my != null ? icon.my : icon.y }
+        : (state.positions[icon.id] || { x: icon.x, y: icon.y });
       const w = btn.offsetWidth, h = btn.offsetHeight;
       items.push({
         btn,
         w, h,
-        cx: clamp(pos.x * W, w / 2 + 4, W - w / 2 - 4),
-        cy: clamp(pos.y * H, h / 2 + 4, dockTop - h / 2)
+        cx: clamp(pos.x * W, w / 2 + edge, W - w / 2 - edge),
+        cy: clamp(pos.y * H, h / 2 + edge, dockTop - h / 2)
       });
     });
     /* keep the collage irregular but never overlapping: a few soft pushes
        along the axis of least penetration */
-    const pad = 2;
-    for (let iter = 0; iter < 24; iter++) {
+    const pad = mobile ? 4 : 2;
+    for (let iter = 0; iter < 32; iter++) {
       let moved = false;
       for (let i = 0; i < items.length; i++) {
         for (let j = i + 1; j < items.length; j++) {
@@ -346,15 +357,22 @@
         }
       }
       items.forEach((it) => {
-        it.cx = clamp(it.cx, it.w / 2 + 4, W - it.w / 2 - 4);
-        it.cy = clamp(it.cy, it.h / 2 + 4, dockTop - it.h / 2);
+        it.cx = clamp(it.cx, it.w / 2 + edge, W - it.w / 2 - edge);
+        it.cy = clamp(it.cy, it.h / 2 + edge, dockTop - it.h / 2);
       });
       if (!moved) break;
     }
     items.forEach((it) => {
-      it.btn.style.left = (it.cx / W * 100).toFixed(3) + "%";
-      it.btn.style.top = (it.cy / H * 100).toFixed(3) + "%";
+      if (mobile) {
+        it.btn.style.left = it.cx.toFixed(1) + "px";
+        it.btn.style.top = it.cy.toFixed(1) + "px";
+      } else {
+        it.btn.style.left = (it.cx / W * 100).toFixed(3) + "%";
+        it.btn.style.top = (it.cy / H * 100).toFixed(3) + "%";
+      }
     });
+    if (mobile) desk.style.setProperty("--mcanvas", H + "px");
+    else desk.style.removeProperty("--mcanvas");
   }
 
   function selectIcon(btn) {
@@ -542,7 +560,7 @@
   };
 
   /* viewer windows — each opens the 8-signal gallery at its own slide */
-  const VIEWER_START = { gallery: 0, crt01: 0, orb: 1, sky: 3, call: 5, unknown: 4 };
+  const VIEWER_START = { gallery: 0, crt01: 0, orb: 1, sky: 2, call: 4, unknown: 3 };
 
   const DOCK_APPS = [
     { id: "work",    label: "Work",    icon: "assets/icons/work.png" },
@@ -1343,7 +1361,7 @@
   }
 
   /* ══════════════════════════════════════════════════════════════
-     MOTION VIEWER — 8 signals (2 real GIF loops + 6 CRT stills)
+     MOTION VIEWER — 6 signals (2 real GIF loops + 4 CRT stills)
      ══════════════════════════════════════════════════════════════ */
   const VIEWER_INTERVAL = 4400;
   const V_SVG_PREV = `<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M15.5 5.5v13L6.8 12z" fill="currentColor"/></svg>`;
@@ -1641,8 +1659,8 @@
           <p>applies to the whole desktop. nothing is sent anywhere.</p>
         </div>
         <div class="lab-presets" role="group" aria-label="Display preset">
-          <button type="button" class="lab-preset${v.phosphor ? "" : " is-active"}" data-preset="silver">Silver Metal</button>
-          <button type="button" class="lab-preset${v.phosphor ? " is-active" : ""}" data-preset="phosphor"><i class="led-dot" aria-hidden="true"></i>Phosphor Green</button>
+          <button type="button" class="lab-preset${v.phosphor ? " is-active" : ""}" data-preset="phosphor"><i class="led-dot" aria-hidden="true"></i>Phosphor CRT</button>
+          <button type="button" class="lab-preset${v.phosphor ? "" : " is-active"}" data-preset="quiet">Quiet</button>
         </div>
         <div class="lab-sliders">
           ${row("labScan", "Scanlines", 0, 100, v.scan, "%")}
@@ -1661,7 +1679,7 @@
         </button>
         <div class="lab-preview">
           <div class="lab-crt">
-            <div class="lab-crt-screen"><img src="assets/wallpaper-thermal.jpg" alt=""><span class="lab-crt-scan"></span></div>
+            <div class="lab-crt-screen"><img src="assets/wallpaper-crt-phosphor.jpg" alt=""><span class="lab-crt-scan"></span></div>
             <span class="lab-crt-led"></span>
           </div>
           <span class="lab-preview-cap">preview</span>
@@ -1691,7 +1709,7 @@
     if (labEl && labEl._labBound) {
       $$(".lab-preset", labEl).forEach((b) => b.classList.toggle("is-active", (b.dataset.preset === "phosphor") === !!state.lab.phosphor));
     }
-    toast(state.lab.phosphor ? "Phosphor Green · ON" : "Silver Metal · ON");
+    toast(state.lab.phosphor ? "Phosphor CRT · ON" : "Quiet mode · ON");
   }
 
   function updateLabLabels(el) {
@@ -1738,13 +1756,13 @@
     el.querySelector("#labBubbles").addEventListener("click", () => { spawnBubbles(26); Sound.chime("pop"); });
     el.querySelector("#labFeed").addEventListener("click", () => { Sound.chime("open"); openGalleryAt(0); });
     el.querySelector("#labReset").addEventListener("click", () => {
-      state.lab = { scan: 0, tint: 0, bloom: 0, contrast: 0, phosphor: 0 };
+      state.lab = { scan: 0, tint: 0, bloom: 0, contrast: 0, phosphor: 1 };
       applyLab(true);
       el.querySelector("#labScan").value = 0;
       el.querySelector("#labTint").value = 0;
       el.querySelector("#labBloom").value = 0;
       el.querySelector("#labContrast").value = 0;
-      $$(".lab-preset", el).forEach((b) => b.classList.toggle("is-active", b.dataset.preset === "silver"));
+      $$(".lab-preset", el).forEach((b) => b.classList.toggle("is-active", b.dataset.preset === "phosphor"));
       updateLabLabels(el);
       toast("CRT reset");
     });
@@ -1789,12 +1807,12 @@
   function resetLayout() {
     state.positions = {};
     lsSet(LS.pos, {});
-    state.lab = { scan: 0, tint: 0, bloom: 0, contrast: 0, phosphor: 0 };
+    state.lab = { scan: 0, tint: 0, bloom: 0, contrast: 0, phosphor: 1 };
     applyLab(true);
     const labEl = state.apps.lab && state.apps.lab.el;
     if (labEl && labEl._labBound) {
       ["labScan", "labTint", "labBloom", "labContrast"].forEach((id) => { const n = labEl.querySelector("#" + id); if (n) n.value = 0; });
-      $$(".lab-preset", labEl).forEach((b) => b.classList.toggle("is-active", b.dataset.preset === "silver"));
+      $$(".lab-preset", labEl).forEach((b) => b.classList.toggle("is-active", b.dataset.preset === "phosphor"));
       updateLabLabels(labEl);
     }
     closeAllApps();

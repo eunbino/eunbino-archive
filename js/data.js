@@ -30,22 +30,28 @@ window.ARCHIVE_DATA = {
   },
 
   /* ── Desktop icons ───────────────────────────────────────────
-     x / y are CENTRE positions as fractions of the desktop area.
-     Dragging saves the layout to localStorage.
+     x / y   are CENTRE positions as fractions of the desktop area
+             (loose, uneven collage, straight — no tilt).
+     mx / my are the phone positions as fractions of the scroll
+             canvas (canvas height set in app.js: M_CANVAS).
+     size  → icon pixel size on desktop · msize → on phones.
+             Deliberately uneven: small 94–104 / mid 134–158 / hero 186–205.
+     dur / delay / sway → each icon drifts on its own clock.
+     Dragging saves the desktop layout to localStorage.
      pixel = true keeps the cut-out sprite crisp (image-rendering). */
   desk: {
     icons: [
-      { id: "work",    label: "Work",    icon: "assets/icons/work.png",    app: "work",    x: 0.083, y: 0.120, pixel: true },
-      { id: "archive", label: "Archive", icon: "assets/icons/archive.png", app: "archive", x: 0.061, y: 0.435, pixel: true },
-      { id: "contact", label: "@",       icon: "assets/icons/at.png",      app: "contact", x: 0.104, y: 0.824, pixel: true },
-      { id: "orb",     label: "orb",     icon: "assets/icons/orb.png",     app: "orb",     x: 0.257, y: 0.618, pixel: true },
-      { id: "unknown", label: "???",     icon: "assets/icons/unknown.png", app: "unknown", x: 0.361, y: 0.286, pixel: true },
-      { id: "cd",      label: "CD 01",   icon: "assets/icons/cd.png",      app: "cd",      x: 0.597, y: 0.160, pixel: true },
-      { id: "info",    label: "Info",    icon: "assets/icons/info.png",    app: "info",    x: 0.896, y: 0.132, pixel: true },
-      { id: "lab",     label: "Lab",     icon: "assets/icons/lab.png",     app: "lab",     x: 0.778, y: 0.446, pixel: true },
-      { id: "crt01",   label: "CRT 01",  icon: "assets/icons/crt01.png",  app: "crt01",   x: 0.528, y: 0.595 },
-      { id: "sky",     label: "SKY",     icon: "assets/icons/sky.png",    app: "sky",     x: 0.889, y: 0.732 },
-      { id: "call",    label: "CALL",    icon: "assets/icons/call.png",   app: "call",    x: 0.389, y: 0.795 }
+      { id: "work",    label: "Work",    icon: "assets/icons/work.png",    app: "work",    x: 0.0833, y: 0.1487, mx: 0.269, my: 0.0750, size: 142, msize: 142, dur: 7.2, delay: 0.0, sway: 1.3, pixel: true },
+      { id: "archive", label: "Archive", icon: "assets/icons/archive.png", app: "archive", x: 0.1146, y: 0.5034, mx: 0.721, my: 0.0618, size: 136, msize: 134, dur: 8.4, delay: 0.9, sway: 1.1, pixel: true },
+      { id: "contact", label: "@",       icon: "assets/icons/at.png",      app: "contact", x: 0.0764, y: 0.8581, mx: 0.800, my: 0.1897, size: 104, msize: 100, dur: 6.6, delay: 1.6, sway: 1.0, pixel: true },
+      { id: "orb",     label: "orb",     icon: "assets/icons/orb.png",     app: "orb",     x: 0.2500, y: 0.6980, mx: 0.621, my: 0.4449, size: 200, msize: 205, dur: 5.6, delay: 0.5, sway: 1.2, pixel: true },
+      { id: "unknown", label: "???",     icon: "assets/icons/unknown.png", app: "unknown", x: 0.3333, y: 0.2174, mx: 0.154, my: 0.3853, size: 100, msize: 96,  dur: 9.1, delay: 0.4, sway: 1.5, pixel: true },
+      { id: "cd",      label: "CD 01",   icon: "assets/icons/cd.png",      app: "cd",      x: 0.5833, y: 0.1602, mx: 0.264, my: 0.2353, size: 186, msize: 188, dur: 7.8, delay: 1.2, sway: 1.2, pixel: true },
+      { id: "info",    label: "Info",    icon: "assets/icons/info.png",    app: "info",    x: 0.9097, y: 0.1316, mx: 0.754, my: 0.7000, size: 148, msize: 140, dur: 8.8, delay: 0.6, sway: 1.0, pixel: true },
+      { id: "lab",     label: "Lab",     icon: "assets/icons/lab.png",     app: "lab",     x: 0.7778, y: 0.4577, mx: 0.305, my: 0.8000, size: 154, msize: 150, dur: 6.9, delay: 2.0, sway: 1.4, pixel: true },
+      { id: "crt01",   label: "CRT 01",  icon: "assets/icons/crt01.png",  app: "crt01",   x: 0.5556, y: 0.6407, mx: 0.264, my: 0.6250, size: 158, msize: 196, dur: 8.1, delay: 1.1, sway: 1.2 },
+      { id: "sky",     label: "SKY",     icon: "assets/icons/sky.png",    app: "sky",     x: 0.9300, y: 0.4200, mx: 0.746, my: 0.8551, size: 196, msize: 152, dur: 7.5, delay: 0.3, sway: 1.1 },
+      { id: "call",    label: "CALL",    icon: "assets/icons/call.png",   app: "call",    x: 0.3889, y: 0.8170, mx: 0.300, my: 0.9551, size: 98,  msize: 94,  dur: 9.4, delay: 1.7, sway: 1.3 }
     ]
   },
 
@@ -56,11 +62,9 @@ window.ARCHIVE_DATA = {
   gallery: [
     { id: "tunnel",     title: "wireframe tunnel", kind: "gif",   src: "assets/gallery/wireframe-tunnel.gif", poster: "assets/gallery/wireframe-tunnel-poster.jpg", note: "green grid tunnel loop" },
     { id: "eye",        title: "halftone eye",     kind: "gif",   src: "assets/gallery/halftone-eye.gif",     poster: "assets/gallery/halftone-eye-poster.jpg",     note: "neon halftone eye loop" },
-    { id: "equalizer",  title: "equalizer",        kind: "still", src: "assets/gallery/equalizer.webp",      note: "green crt equalizer" },
     { id: "escape",     title: "escape?",          kind: "still", src: "assets/gallery/escape.webp",         note: "do you want to escape?" },
     { id: "password",   title: "password",         kind: "still", src: "assets/gallery/password.webp",       note: "binary silhouette" },
     { id: "enter",      title: "enter the matrix?", kind: "still", src: "assets/gallery/enter.webp",         note: "y / n prompt" },
-    { id: "head",       title: "head / cd",        kind: "still", src: "assets/gallery/head.webp",           note: "chrome cd head" },
     { id: "dither",     title: "dither tone",      kind: "still", src: "assets/gallery/dither-tone.webp",    note: "green matrix face" }
   ],
 
@@ -72,7 +76,7 @@ window.ARCHIVE_DATA = {
       year: "2026",
       blurb: "Turns a KONEPS bid notice into a one-page brief: summary, eligibility, price range. KR / EN.",
       tags: ["JS", "HTML", "CSS"],
-      accent: "#1f6b34",
+      accent: "#39FF14",
       preview: {
         type: "web",
         url: "eunbino.github.io/bidscope-rfp-radar",
@@ -90,7 +94,7 @@ window.ARCHIVE_DATA = {
       year: "2026",
       blurb: "Order and outbound dashboard for food B2B: lots, shelf life, margin, CSV export.",
       tags: ["HTML", "CSS", "JS"],
-      accent: "#0f6b74",
+      accent: "#5CEBE2",
       preview: {
         type: "table",
         url: "eunbino.github.io/coldlink-food-b2b",
@@ -111,7 +115,7 @@ window.ARCHIVE_DATA = {
       year: "2026",
       blurb: "Regex parser for Korean bid notice text (KONEPS / G2B). No model, no network.",
       tags: ["Python", "CLI"],
-      accent: "#1a1a1a",
+      accent: "#2CE872",
       preview: {
         type: "code",
         url: "github.com/eunbino/kr-rfp-parser",
@@ -131,7 +135,7 @@ window.ARCHIVE_DATA = {
       year: "2026",
       blurb: "Korean B2B helpers: business number checksum, name dedupe, VAT split, D-day. stdlib only.",
       tags: ["Python", "Library"],
-      accent: "#3f5a12",
+      accent: "#9CF2ED",
       preview: {
         type: "code",
         url: "github.com/eunbino/kr-biz-validator",
@@ -151,7 +155,7 @@ window.ARCHIVE_DATA = {
       year: "2026",
       blurb: "Sales CSV / JSON in, Markdown or HTML report out: KPIs, splits, weekday anomalies. No pandas.",
       tags: ["Python", "CLI"],
-      accent: "#8a4a12",
+      accent: "#39FF14",
       preview: {
         type: "code",
         url: "eunbino.github.io/py-report-automation",
@@ -172,7 +176,7 @@ window.ARCHIVE_DATA = {
       year: "2026",
       blurb: "Queues confirmation, day-before, no-show and review messages for appointment shops.",
       tags: ["Python", "Automation"],
-      accent: "#6b2447",
+      accent: "#5CEBE2",
       preview: {
         type: "code",
         url: "eunbino.github.io/booking-reminder-automation",
@@ -213,12 +217,10 @@ window.ARCHIVE_DATA = {
     { title: "16_unknown.png",  kind: "png",  year: "2026", image: "assets/icons/unknown.png",  blurb: "red ???",                        action: "unknown", cta: "open ???" },
     { title: "17_wireframe-tunnel.gif", kind: "gif", year: "2026", image: "assets/gallery/wireframe-tunnel-poster.jpg", blurb: "loop · grid tunnel",     action: "gallery", gi: 0, cta: "open viewer" },
     { title: "18_halftone-eye.gif",     kind: "gif", year: "2026", image: "assets/gallery/halftone-eye-poster.jpg",     blurb: "loop · halftone eye",    action: "gallery", gi: 1, cta: "open viewer" },
-    { title: "19_equalizer.webp",       kind: "webp", year: "2026", image: "assets/gallery/equalizer.webp",              blurb: "green crt equalizer",    action: "gallery", gi: 2, cta: "open viewer" },
-    { title: "20_escape.webp",          kind: "webp", year: "2026", image: "assets/gallery/escape.webp",                 blurb: "do you want to escape?", action: "gallery", gi: 3, cta: "open viewer" },
-    { title: "21_password.webp",        kind: "webp", year: "2026", image: "assets/gallery/password.webp",               blurb: "binary silhouette",      action: "gallery", gi: 4, cta: "open viewer" },
-    { title: "22_enter.webp",           kind: "webp", year: "2026", image: "assets/gallery/enter.webp",                  blurb: "enter the matrix?",      action: "gallery", gi: 5, cta: "open viewer" },
-    { title: "23_head.webp",            kind: "webp", year: "2026", image: "assets/gallery/head.webp",                   blurb: "chrome cd head",         action: "gallery", gi: 6, cta: "open viewer" },
-    { title: "24_dither-tone.webp",     kind: "webp", year: "2026", image: "assets/gallery/dither-tone.webp",            blurb: "green matrix face",      action: "gallery", gi: 7, cta: "open viewer" }
+    { title: "19_escape.webp",          kind: "webp", year: "2026", image: "assets/gallery/escape.webp",                 blurb: "do you want to escape?", action: "gallery", gi: 2, cta: "open viewer" },
+    { title: "20_password.webp",        kind: "webp", year: "2026", image: "assets/gallery/password.webp",               blurb: "binary silhouette",      action: "gallery", gi: 3, cta: "open viewer" },
+    { title: "21_enter.webp",           kind: "webp", year: "2026", image: "assets/gallery/enter.webp",                  blurb: "enter the matrix?",      action: "gallery", gi: 4, cta: "open viewer" },
+    { title: "22_dither-tone.webp",     kind: "webp", year: "2026", image: "assets/gallery/dither-tone.webp",            blurb: "green matrix face",      action: "gallery", gi: 5, cta: "open viewer" }
   ],
 
   /* ── CD 01 tracks ─────────────────────────────────────────────
@@ -289,7 +291,7 @@ window.ARCHIVE_DATA = {
     ],
     notes: [
       ["dec 2026", "eleven icons cut out of photos — controller, e, eye, neon ring, cd, folder, crt, phone"],
-      ["dec 2026", "eight signals: two loops, six stills under crt motion"],
+      ["dec 2026", "six signals: two loops, four stills under crt motion"],
       ["dec 2026", "cd 01: four tracks, official embeds only"],
       ["dec 2026", "site up"]
     ]
