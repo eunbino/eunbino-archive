@@ -48,7 +48,8 @@
     workView: lsGet(LS.workView, "grid") || "grid",
     lab: Object.assign({ scan: 0, tint: 0, bloom: 0, contrast: 0, phosphor: 0 }, lsGet(LS.lab, {}) || {}),
     soundOn: false,
-    orbTick: 0
+    orbTick: 0,
+    viewers: {}              // app id → { idx, playing, timer }
   };
 
   let toastTimer = null;
@@ -88,7 +89,14 @@
       { sep: true },
       { label: "Info", app: "info" },
       { label: "Contact", app: "contact" },
-      { label: "Lab", app: "lab" }
+      { label: "Lab", app: "lab" },
+      { sep: true },
+      { label: "Gallery", app: "gallery" },
+      { label: "orb", app: "orb" },
+      { label: "CRT 01", app: "crt01" },
+      { label: "SKY", app: "sky" },
+      { label: "CALL", app: "call" },
+      { label: "???", app: "unknown" }
     ]},
     { id: "window", label: "Window", items: [
       { label: "Minimize Window", action: "minimize", key: "⌘M" },
@@ -278,7 +286,7 @@
     DATA.desk.icons.forEach((icon) => {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "desk-icon" + (icon.app === "orb" ? " is-orb" : "");
+      btn.className = "desk-icon" + (icon.app === "orb" ? " is-orb" : "") + (icon.pixel ? " is-pixel" : "");
       btn.dataset.id = icon.id;
       btn.dataset.app = icon.app;
       const stored = state.positions[icon.id] || { x: icon.x, y: icon.y };
@@ -297,16 +305,55 @@
   function layoutIcons() {
     const desk = $("#desktop");
     const W = desk.clientWidth, H = desk.clientHeight;
+    if (isMobile()) {
+      $$(".desk-icon", desk).forEach((btn) => { btn.style.left = ""; btn.style.top = ""; });
+      return;
+    }
+    const dock = $("#dock");
+    const dockTop = dock ? (H - dock.offsetHeight - 24) : H - 24;
+    const items = [];
     $$(".desk-icon", desk).forEach((btn) => {
       const icon = DATA.desk.icons.find((i) => i.id === btn.dataset.id);
       if (!icon) return;
-      if (isMobile()) { btn.style.left = ""; btn.style.top = ""; return; }
       const pos = state.positions[icon.id] || { x: icon.x, y: icon.y };
       const w = btn.offsetWidth, h = btn.offsetHeight;
-      const cx = clamp(pos.x * W, w / 2 + 4, W - w / 2 - 4);
-      const cy = clamp(pos.y * H, h / 2 + 4, H - h / 2 - 4);
-      btn.style.left = (cx / W * 100).toFixed(3) + "%";
-      btn.style.top = (cy / H * 100).toFixed(3) + "%";
+      items.push({
+        btn,
+        w, h,
+        cx: clamp(pos.x * W, w / 2 + 4, W - w / 2 - 4),
+        cy: clamp(pos.y * H, h / 2 + 4, dockTop - h / 2)
+      });
+    });
+    /* keep the collage irregular but never overlapping: a few soft pushes
+       along the axis of least penetration */
+    const pad = 2;
+    for (let iter = 0; iter < 24; iter++) {
+      let moved = false;
+      for (let i = 0; i < items.length; i++) {
+        for (let j = i + 1; j < items.length; j++) {
+          const a = items[i], b = items[j];
+          const ox = (a.w + b.w) / 2 + pad - Math.abs(a.cx - b.cx);
+          const oy = (a.h + b.h) / 2 + pad - Math.abs(a.cy - b.cy);
+          if (ox <= 0 || oy <= 0) continue;
+          moved = true;
+          if (ox < oy) {
+            const dir = a.cx <= b.cx ? 1 : -1;
+            a.cx -= dir * ox / 2; b.cx += dir * ox / 2;
+          } else {
+            const dir = a.cy <= b.cy ? 1 : -1;
+            a.cy -= dir * oy / 2; b.cy += dir * oy / 2;
+          }
+        }
+      }
+      items.forEach((it) => {
+        it.cx = clamp(it.cx, it.w / 2 + 4, W - it.w / 2 - 4);
+        it.cy = clamp(it.cy, it.h / 2 + 4, dockTop - it.h / 2);
+      });
+      if (!moved) break;
+    }
+    items.forEach((it) => {
+      it.btn.style.left = (it.cx / W * 100).toFixed(3) + "%";
+      it.btn.style.top = (it.cy / H * 100).toFixed(3) + "%";
     });
   }
 
@@ -321,15 +368,35 @@
   }
 
   function activateIcon(icon) {
-    if (icon.app === "orb") { orbPulse(); return; }
+    /* orb bubble — short line on a poke */
+    if (icon.app === "orb" && !isMobile()) orbPulse();
     openApp(icon.app);
   }
 
   function attachIconEvents(btn, icon) {
     let drag = null;
 
+    if (isMobile()) {
+      /* phones: native tap + native vertical scroll (no drag, no preventDefault) */
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        selectIcon(btn);
+        Sound.chime("tick");
+        activateIcon(icon);
+      });
+      btn.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          selectIcon(btn);
+          activateIcon(icon);
+        }
+      });
+      return;
+    }
+
     btn.addEventListener("pointerdown", (e) => {
       if (e.pointerType === "mouse" && e.button !== 0) return;
+      if (isMobile()) return;
       e.preventDefault();
       const deskRect = $("#desktop").getBoundingClientRect();
       const r = btn.getBoundingClientRect();
@@ -393,10 +460,17 @@
       drag = null;
       btn.classList.remove("is-dragging", "is-pressing");
     });
+    btn.addEventListener("click", (e) => {
+      /* touch tap after crossing the mobile breakpoint */
+      if (!isMobile()) return;
+      e.preventDefault();
+      selectIcon(btn);
+      Sound.chime("tick");
+      activateIcon(icon);
+    });
 
     btn.addEventListener("dblclick", (e) => {
       e.preventDefault();
-      if (icon.app === "orb") { orbPulse(); return; }
       activateIcon(icon);
     });
 
@@ -404,7 +478,7 @@
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
         selectIcon(btn);
-        if (icon.app === "orb") orbPulse(); else activateIcon(icon);
+        activateIcon(icon);
       }
     });
   }
@@ -458,17 +532,26 @@
     cd:      { title: "CD 01",   width: 452, height: 648, anchor: "center", build: buildCD },
     info:    { title: "Info",    width: 480, height: 464, anchor: "center", build: buildInfo },
     contact: { title: "Contact", width: 436, height: 284, anchor: "center", build: buildContact },
-    lab:     { title: "Lab",     width: 496, height: 496, anchor: "center", build: buildLab }
+    lab:     { title: "Lab",     width: 496, height: 566, anchor: "center", build: buildLab },
+    gallery: { title: "Gallery", width: 524, height: 604, anchor: "center", build: buildViewer },
+    orb:     { title: "orb",     width: 524, height: 604, anchor: "center", build: buildViewer },
+    crt01:   { title: "CRT 01",  width: 524, height: 604, anchor: "center", build: buildViewer },
+    sky:     { title: "SKY",     width: 524, height: 604, anchor: "center", build: buildViewer },
+    call:    { title: "CALL",    width: 524, height: 604, anchor: "center", build: buildViewer },
+    unknown: { title: "???",     width: 524, height: 604, anchor: "center", build: buildViewer }
   };
 
+  /* viewer windows — each opens the 8-signal gallery at its own slide */
+  const VIEWER_START = { gallery: 0, crt01: 0, orb: 1, sky: 3, call: 5, unknown: 4 };
+
   const DOCK_APPS = [
-    { id: "about",   label: "About",   icon: "assets/icons/doc.svg" },
-    { id: "work",    label: "Work",    icon: "assets/icons/folder.png" },
-    { id: "archive", label: "Archive", icon: "assets/icons/folder-archive.png" },
+    { id: "work",    label: "Work",    icon: "assets/icons/work.png" },
+    { id: "archive", label: "Archive", icon: "assets/icons/archive.png" },
     { id: "cd",      label: "CD 01",   icon: "assets/icons/cd.png" },
-    { id: "info",    label: "Info",    icon: "assets/icons/hdd.png" },
+    { id: "info",    label: "Info",    icon: "assets/icons/info.png" },
     { id: "contact", label: "Contact", icon: "assets/icons/at.png" },
-    { id: "lab",     label: "Lab",     icon: "assets/icons/crt.png" }
+    { id: "orb",     label: "orb",     icon: "assets/icons/orb.png" },
+    { id: "lab",     label: "Lab",     icon: "assets/icons/lab.png" }
   ];
 
   function createWindow(id) {
@@ -495,11 +578,11 @@
         <div class="win-title">${esc(def.title)}</div>
         <div class="win-bar-right" aria-hidden="true"><span></span><span></span><span></span></div>
       </header>
-      <div class="win-body">${def.build()}</div>`;
+      <div class="win-body">${def.build(id)}</div>`;
     $("#windowsLayer").appendChild(el);
     attachWindowEvents(el, id);
     const after = AFTER_BUILD[id];
-    if (after) after(el);
+    if (after) after(el, id);
     return el;
   }
 
@@ -589,7 +672,6 @@
   }
 
   function openApp(id) {
-    if (id === "orb") { orbPulse(); return; }
     if (!APPS[id]) return;
     let app = state.apps[id];
     const isNew = !app;
@@ -623,7 +705,7 @@
     Sound.chime(wasMin ? "restore" : "open");
     syncDockStates();
     const after = AFTER_OPEN[id];
-    if (after) after(el);
+    if (after) after(el, id);
   }
 
   function closeApp(id) {
@@ -636,6 +718,7 @@
     const hide = () => { if (app.status === "closed") { el.style.display = "none"; el.classList.remove("is-closing"); } };
     setTimeout(hide, 170);
     if (id === "cd") destroyEmbed(app.el);   /* unload the official embed → audio stops */
+    if (VIEWER_START[id] != null) viewerPause(id);
     Sound.chime("close");
     if (state.focused === id) {
       state.focused = null;
@@ -657,6 +740,7 @@
     el.classList.add("is-minimized");
     setTimeout(() => { if (app.status === "minimized") el.style.display = "none"; }, 210);
     if (id === "cd") destroyEmbed(app.el);
+    if (VIEWER_START[id] != null) viewerPause(id);
     Sound.chime("min");
     if (state.focused === id) {
       state.focused = null;
@@ -680,7 +764,7 @@
     Sound.chime("restore");
     syncDockStates();
     const after = AFTER_OPEN[id];
-    if (after) after(app.el);
+    if (after) after(app.el, id);
   }
 
   function toggleMax(el) {
@@ -700,6 +784,7 @@
       }
     });
     destroyEmbed(state.apps.cd && state.apps.cd.el);
+    Object.keys(VIEWER_START).forEach((id) => viewerPause(id));
     state.focused = null;
     syncMenuBar();
     syncDockStates();
@@ -904,11 +989,23 @@
         <span class="arch-note">${esc(a.blurb)}</span>
       </button>`;
     }).join("");
+    const motion = (DATA.gallery || []).map((g, i) => {
+      const thumb = g.kind === "gif" ? (g.poster || g.src) : g.src;
+      return `
+      <button type="button" class="motion-card" data-gi="${i}" aria-label="open ${esc(g.title)} in the viewer">
+        <span class="motion-thumb"><img src="${esc(thumb)}" alt="" loading="lazy" draggable="false"><i class="motion-tag">${g.kind === "gif" ? "GIF" : "CRT"}</i></span>
+        <span class="motion-cap"><b>${pad2(i + 1)}</b>${esc(g.title)}</span>
+      </button>`;
+    }).join("");
     return `
     <div class="win-app archive-app">
       <div class="app-toolbar">
         <span class="toolbar-title">contact sheet</span>
         <span class="toolbar-meta">${DATA.archive.length} files</span>
+      </div>
+      <div class="motion-strip" role="group" aria-label="Motion signals">
+        <div class="motion-strip-head"><span>motion</span><em>${(DATA.gallery || []).length} signals · click to play</em></div>
+        <div class="motion-row">${motion}</div>
       </div>
       <div class="pad work-scroll">
         <div class="arch-grid">${items}</div>
@@ -918,6 +1015,8 @@
 
   function initArchive(el) {
     el.addEventListener("click", (e) => {
+      const m = e.target.closest(".motion-card");
+      if (m) { Sound.chime("tick"); openGalleryAt(parseInt(m.dataset.gi, 10) || 0); return; }
       const card = e.target.closest(".arch-card");
       if (!card) return;
       openLightbox(parseInt(card.dataset.arch, 10));
@@ -941,7 +1040,8 @@
       btn.textContent = a.cta || "Open";
       btn.onclick = () => {
         closeLightbox();
-        if (a.action === "orb") orbPulse(); else openApp(a.action);
+        if (a.action === "gallery") openGalleryAt(a.gi || 0);
+        else openApp(a.action);
       };
     } else {
       btn.hidden = true;
@@ -1242,6 +1342,188 @@
     updateCDUI(el);
   }
 
+  /* ══════════════════════════════════════════════════════════════
+     MOTION VIEWER — 8 signals (2 real GIF loops + 6 CRT stills)
+     ══════════════════════════════════════════════════════════════ */
+  const VIEWER_INTERVAL = 4400;
+  const V_SVG_PREV = `<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M15.5 5.5v13L6.8 12z" fill="currentColor"/></svg>`;
+  const V_SVG_NEXT = `<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M8.5 5.5v13L17.2 12z" fill="currentColor"/></svg>`;
+  const V_SVG_PAUSE = `<svg class="v-ic-pause" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 5.5h3.4v13H7zM13.6 5.5H17v13h-3.4z" fill="currentColor"/></svg>`;
+  const V_SVG_PLAY = `<svg class="v-ic-play" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M8 5.6v12.8L19.2 12z" fill="currentColor"/></svg>`;
+
+  function buildViewer(id) {
+    const list = DATA.gallery || [];
+    const start = VIEWER_START[id] || 0;
+    const slides = list.map((g, i) => `
+      <div class="vsl${i === start ? " is-active" : ""}" data-i="${i}" data-kind="${esc(g.kind)}">
+        <img alt="${esc(g.title)}" draggable="false"${i === start ? ` src="${esc(g.kind === "gif" ? g.src : g.src)}"` : ""}>
+      </div>`).join("");
+    const dots = list.map((g, i) => `<button type="button" class="v-dot${i === start ? " is-active" : ""}" data-vgo="${i}" aria-label="${esc(g.title)}"></button>`).join("");
+    return `
+    <div class="win-app viewer-app" data-viewer="${esc(id)}">
+      <div class="viewer-wrap">
+        <div class="viewer-screen" tabindex="0" role="button" aria-label="next signal">
+          ${slides}
+          <div class="vfx vfx-scan" aria-hidden="true"></div>
+          <div class="vfx vfx-track" aria-hidden="true"></div>
+          <div class="vfx vfx-band" aria-hidden="true"></div>
+          <div class="vfx vfx-vig" aria-hidden="true"></div>
+          <span class="v-osd v-osd-tl"><i class="v-rec" aria-hidden="true"></i><span class="v-osd-kind">${list[start] && list[start].kind === "gif" ? "LOOP" : "CRT"}</span></span>
+          <span class="v-osd v-osd-br">signal <b class="v-osd-idx">${pad2(start + 1)}</b>/${pad2(list.length)}</span>
+          <span class="v-progress" aria-hidden="true"></span>
+        </div>
+        <div class="viewer-bar">
+          <button type="button" class="v-btn" data-vact="prev" aria-label="Previous signal">${V_SVG_PREV}</button>
+          <button type="button" class="v-btn v-play" data-vact="play" aria-label="Pause">${V_SVG_PAUSE}${V_SVG_PLAY}</button>
+          <button type="button" class="v-btn" data-vact="next" aria-label="Next signal">${V_SVG_NEXT}</button>
+          <span class="viewer-count">${pad2(start + 1)} / ${pad2(list.length)}</span>
+          <span class="viewer-name">${esc(list[start] ? list[start].title : "")}</span>
+        </div>
+        <div class="viewer-foot">
+          <div class="viewer-dots" role="group" aria-label="Signals">${dots}</div>
+          <span class="viewer-note">${esc(list[start] ? list[start].note : "")}</span>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function viewerList() { return DATA.gallery || []; }
+
+  function viewerState(id) {
+    if (!state.viewers[id]) state.viewers[id] = { idx: VIEWER_START[id] || 0, playing: true, timer: null };
+    return state.viewers[id];
+  }
+
+  function initViewer(el, id) {
+    const vs = viewerState(id);
+    if (!el._viewerBound) {
+      el._viewerBound = true;
+      el.addEventListener("click", (e) => {
+        const act = e.target.closest("[data-vact]");
+        if (act) {
+          const a = act.dataset.vact;
+          if (a === "prev") viewerStep(el, id, -1);
+          else if (a === "next") viewerStep(el, id, 1);
+          else if (a === "play") viewerToggle(el, id);
+          return;
+        }
+        const dot = e.target.closest("[data-vgo]");
+        if (dot) { Sound.chime("tick"); viewerGo(el, id, parseInt(dot.dataset.vgo, 10) || 0); return; }
+        if (e.target.closest(".viewer-screen")) viewerStep(el, id, 1);
+      });
+    }
+    viewerGo(el, id, vs.idx, true);
+  }
+
+  function viewerPause(id) {
+    const vs = state.viewers[id];
+    if (!vs) return;
+    clearTimeout(vs.timer);
+    vs.timer = null;
+  }
+
+  function viewerResume(el, id) {
+    const vs = viewerState(id);
+    if (vs.playing) viewerSchedule(el, id);
+  }
+
+  function viewerSchedule(el, id) {
+    const vs = viewerState(id);
+    clearTimeout(vs.timer);
+    vs.timer = null;
+    if (!vs.playing) return;
+    vs.timer = setTimeout(() => {
+      if (state.apps[id] && state.apps[id].status === "open" && state.viewers[id] && state.viewers[id].playing) viewerStep(el, id, 1);
+    }, VIEWER_INTERVAL);
+  }
+
+  function viewerStep(el, id, dir) {
+    const list = viewerList();
+    if (!list.length) return;
+    const vs = viewerState(id);
+    viewerGo(el, id, (vs.idx + dir + list.length) % list.length);
+    Sound.chime("tick");
+  }
+
+  function viewerGo(el, id, idx, quiet) {
+    const list = viewerList();
+    if (!el || !list.length) return;
+    const vs = viewerState(id);
+    const n = list.length;
+    const i = ((idx % n) + n) % n;
+    const prevSlide = el.querySelector(".vsl.is-active");
+    if (prevSlide && parseInt(prevSlide.dataset.i, 10) !== i) {
+      const pim = prevSlide.querySelector("img");
+      if (prevSlide.dataset.kind === "gif" && pim) pim.removeAttribute("src"); /* stop the hidden loop */
+    }
+    const g = list[i];
+    vs.idx = i;
+    el.querySelectorAll(".vsl").forEach((s) => {
+      const on = parseInt(s.dataset.i, 10) === i;
+      s.classList.toggle("is-active", on);
+      if (on) {
+        const im = s.querySelector("img");
+        const src = g.kind === "gif" ? (vs.playing ? g.src : (g.poster || g.src)) : g.src;
+        if (im.getAttribute("src") !== src) im.setAttribute("src", src);
+        /* restart css motion on the freshly shown slide */
+        s.classList.remove("is-run");
+        void s.offsetWidth;
+        s.classList.add("is-run");
+      }
+    });
+    el.querySelector(".viewer-count").textContent = pad2(i + 1) + " / " + pad2(n);
+    el.querySelector(".viewer-name").textContent = g.title;
+    el.querySelector(".viewer-note").textContent = g.note || "";
+    const idxEl = el.querySelector(".v-osd-idx");
+    if (idxEl) idxEl.textContent = pad2(i + 1);
+    const kindEl = el.querySelector(".v-osd-kind");
+    if (kindEl) kindEl.textContent = g.kind === "gif" ? "LOOP" : "CRT";
+    el.querySelectorAll(".v-dot").forEach((d) => d.classList.toggle("is-active", parseInt(d.dataset.vgo, 10) === i));
+    el.classList.toggle("is-gif", g.kind === "gif");
+    /* restart the auto-advance progress bar */
+    const prog = el.querySelector(".v-progress");
+    if (prog) { prog.classList.remove("is-run"); void prog.offsetWidth; if (vs.playing) prog.classList.add("is-run"); }
+    el.classList.toggle("is-paused", !vs.playing);
+    const playBtn = el.querySelector(".v-play");
+    if (playBtn) playBtn.setAttribute("aria-label", vs.playing ? "Pause" : "Play");
+    if (!quiet) Sound.chime("open");
+    viewerSchedule(el, id);
+  }
+
+  function viewerToggle(el, id) {
+    const vs = viewerState(id);
+    vs.playing = !vs.playing;
+    el.classList.toggle("is-paused", !vs.playing);
+    const g = viewerList()[vs.idx];
+    const slide = el.querySelector(".vsl.is-active");
+    if (g && slide) {
+      const im = slide.querySelector("img");
+      const src = g.kind === "gif" ? (vs.playing ? g.src : (g.poster || g.src)) : g.src;
+      if (im.getAttribute("src") !== src) im.setAttribute("src", src);
+    }
+    const prog = el.querySelector(".v-progress");
+    if (prog) {
+      prog.classList.remove("is-run");
+      void prog.offsetWidth;
+      if (vs.playing) prog.classList.add("is-run");
+    }
+    const playBtn = el.querySelector(".v-play");
+    if (playBtn) playBtn.setAttribute("aria-label", vs.playing ? "Pause" : "Play");
+    if (vs.playing) viewerSchedule(el, id); else viewerPause(id);
+    Sound.chime("tick");
+    toast(vs.playing ? "play" : "pause");
+  }
+
+  function openGalleryAt(i) {
+    openApp("gallery");
+    const app = state.apps.gallery;
+    if (app && app.el) {
+      const vs = viewerState("gallery");
+      vs.playing = true;
+      viewerGo(app.el, "gallery", i || 0);
+    }
+  }
+
   /* ── Info ──────────────────────────────────────────────────── */
   function buildInfo() {
     const s = DATA.site, info = DATA.info;
@@ -1249,7 +1531,7 @@
     <div class="win-app info-app">
       <div class="pad">
         <div class="info-hero">
-          <img src="assets/icons/hdd.png" alt="" class="info-hero-icon">
+          <img src="assets/icons/info.png" alt="" class="info-hero-icon">
           <div>
             <h2>${esc(info.name)}</h2>
             <p>${esc(s.location)} · github pages</p>
@@ -1372,6 +1654,11 @@
           <button type="button" class="aqua-btn" id="labBubbles">Bubble Machine</button>
           <button type="button" class="aqua-btn aqua-btn-alt" id="labReset">Reset CRT</button>
         </div>
+        <button type="button" class="lab-feed" id="labFeed" aria-label="Open the signal viewer">
+          <span class="lab-feed-thumb"><img src="${esc((DATA.gallery && DATA.gallery[0] && DATA.gallery[0].poster) || "")}" alt="" draggable="false"><i class="lab-feed-rec" aria-hidden="true"></i></span>
+          <span class="lab-feed-txt"><b>signal feed</b><em>${(DATA.gallery || []).length} gif / crt loops · press to open</em></span>
+          <span class="lab-feed-go" aria-hidden="true">▶</span>
+        </button>
         <div class="lab-preview">
           <div class="lab-crt">
             <div class="lab-crt-screen"><img src="assets/wallpaper-thermal.jpg" alt=""><span class="lab-crt-scan"></span></div>
@@ -1449,6 +1736,7 @@
       });
     });
     el.querySelector("#labBubbles").addEventListener("click", () => { spawnBubbles(26); Sound.chime("pop"); });
+    el.querySelector("#labFeed").addEventListener("click", () => { Sound.chime("open"); openGalleryAt(0); });
     el.querySelector("#labReset").addEventListener("click", () => {
       state.lab = { scan: 0, tint: 0, bloom: 0, contrast: 0, phosphor: 0 };
       applyLab(true);
@@ -1525,12 +1813,24 @@
     cd: initCD,
     info: initInfo,
     contact: initContact,
-    lab: initLab
+    lab: initLab,
+    gallery: initViewer,
+    orb: initViewer,
+    crt01: initViewer,
+    sky: initViewer,
+    call: initViewer,
+    unknown: initViewer
   };
   const AFTER_OPEN = {
     work: (el) => { if (el._applyWorkView) { /* keep view */ } },
     cd: (el) => { if (!el.querySelector("#cdEmbedHost").firstChild) mountStream(el, false); updateCDUI(el); },
-    lab: (el) => initLab(el)
+    lab: (el) => initLab(el),
+    gallery: viewerResume,
+    orb: viewerResume,
+    crt01: viewerResume,
+    sky: viewerResume,
+    call: viewerResume,
+    unknown: viewerResume
   };
 
   /* ══════════════════════════════════════════════════════════════
@@ -1554,6 +1854,12 @@
       if (e.key === "Escape") {
         if (!lb.hidden) { closeLightbox(); return; }
         if (openMenu) { setMenu(null); return; }
+      }
+      if (state.focused && VIEWER_START[state.focused] != null && state.apps[state.focused] && state.apps[state.focused].status === "open") {
+        const vel = state.apps[state.focused].el;
+        if (e.key === "ArrowLeft") { e.preventDefault(); viewerStep(vel, state.focused, -1); return; }
+        if (e.key === "ArrowRight") { e.preventDefault(); viewerStep(vel, state.focused, 1); return; }
+        if (e.key === " " && !e.metaKey && !e.ctrlKey) { e.preventDefault(); viewerToggle(vel, state.focused); return; }
       }
       if (e.metaKey || e.ctrlKey) {
         const k = e.key.toLowerCase();
@@ -1608,6 +1914,7 @@
     initMenus();
     buildDesktop();
     buildDock();
+    layoutIcons();          /* again now that the dock has its height */
     initLightbox();
     bindGlobals();
     tickClock();

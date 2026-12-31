@@ -31,18 +31,38 @@ window.ARCHIVE_DATA = {
 
   /* ── Desktop icons ───────────────────────────────────────────
      x / y are CENTRE positions as fractions of the desktop area.
-     Dragging saves the layout to localStorage. */
+     Dragging saves the layout to localStorage.
+     pixel = true keeps the cut-out sprite crisp (image-rendering). */
   desk: {
     icons: [
-      { id: "work",    label: "Work",    icon: "assets/icons/folder.png",         app: "work",    x: 0.070, y: 0.105 },
-      { id: "archive", label: "Archive", icon: "assets/icons/folder-archive.png", app: "archive", x: 0.070, y: 0.375 },
-      { id: "cd",      label: "CD 01",   icon: "assets/icons/cd.png",             app: "cd",      x: 0.650, y: 0.185 },
-      { id: "info",    label: "Info",    icon: "assets/icons/hdd.png",            app: "info",    x: 0.905, y: 0.115 },
-      { id: "contact", label: "@",       icon: "assets/icons/at.png",             app: "contact", x: 0.150, y: 0.705 },
-      { id: "orb",     label: "orb",     icon: "assets/icons/orb.png",            app: "orb",     x: 0.340, y: 0.700 },
-      { id: "lab",     label: "Lab",     icon: "assets/icons/crt.png",            app: "lab",     x: 0.495, y: 0.760 }
+      { id: "work",    label: "Work",    icon: "assets/icons/work.png",    app: "work",    x: 0.083, y: 0.120, pixel: true },
+      { id: "archive", label: "Archive", icon: "assets/icons/archive.png", app: "archive", x: 0.061, y: 0.435, pixel: true },
+      { id: "contact", label: "@",       icon: "assets/icons/at.png",      app: "contact", x: 0.104, y: 0.824, pixel: true },
+      { id: "orb",     label: "orb",     icon: "assets/icons/orb.png",     app: "orb",     x: 0.257, y: 0.618, pixel: true },
+      { id: "unknown", label: "???",     icon: "assets/icons/unknown.png", app: "unknown", x: 0.361, y: 0.286, pixel: true },
+      { id: "cd",      label: "CD 01",   icon: "assets/icons/cd.png",      app: "cd",      x: 0.597, y: 0.160, pixel: true },
+      { id: "info",    label: "Info",    icon: "assets/icons/info.png",    app: "info",    x: 0.896, y: 0.132, pixel: true },
+      { id: "lab",     label: "Lab",     icon: "assets/icons/lab.png",     app: "lab",     x: 0.778, y: 0.446, pixel: true },
+      { id: "crt01",   label: "CRT 01",  icon: "assets/icons/crt01.png",  app: "crt01",   x: 0.528, y: 0.595 },
+      { id: "sky",     label: "SKY",     icon: "assets/icons/sky.png",    app: "sky",     x: 0.889, y: 0.732 },
+      { id: "call",    label: "CALL",    icon: "assets/icons/call.png",   app: "call",    x: 0.389, y: 0.795 }
     ]
   },
+
+  /* ── Motion gallery ──────────────────────────────────────────
+     Played inside the viewer windows (CRT 01 · SKY · CALL · ??? · orb
+     · Gallery). kind "gif" loops for real; kind "still" gets CRT
+     motion (scan, tracking band, flicker) and auto-advances. */
+  gallery: [
+    { id: "tunnel",     title: "wireframe tunnel", kind: "gif",   src: "assets/gallery/wireframe-tunnel.gif", poster: "assets/gallery/wireframe-tunnel-poster.jpg", note: "green grid tunnel loop" },
+    { id: "eye",        title: "halftone eye",     kind: "gif",   src: "assets/gallery/halftone-eye.gif",     poster: "assets/gallery/halftone-eye-poster.jpg",     note: "neon halftone eye loop" },
+    { id: "equalizer",  title: "equalizer",        kind: "still", src: "assets/gallery/equalizer.webp",      note: "green crt equalizer" },
+    { id: "escape",     title: "escape?",          kind: "still", src: "assets/gallery/escape.webp",         note: "do you want to escape?" },
+    { id: "password",   title: "password",         kind: "still", src: "assets/gallery/password.webp",       note: "binary silhouette" },
+    { id: "enter",      title: "enter the matrix?", kind: "still", src: "assets/gallery/enter.webp",         note: "y / n prompt" },
+    { id: "head",       title: "head / cd",        kind: "still", src: "assets/gallery/head.webp",           note: "chrome cd head" },
+    { id: "dither",     title: "dither tone",      kind: "still", src: "assets/gallery/dither-tone.webp",    note: "green matrix face" }
+  ],
 
   /* ── Work folder ─────────────────────────────────────────────
      title, year, blurb, tags[], accent, preview, links{live, source} */
@@ -180,12 +200,25 @@ window.ARCHIVE_DATA = {
     { title: "03_vhs.webp",     kind: "webp", year: "2026", image: "assets/art/vhs-violet.webp",       blurb: "glitch pass" },
     { title: "04_thermal.webp", kind: "webp", year: "2026", image: "assets/art/thermal-chrome.webp",   blurb: "chrome, heat map" },
     { title: "05_tide.webp",    kind: "webp", year: "2026", image: "assets/art/bayer-tide.webp",       blurb: "halftone wave" },
-    { title: "06_cd.png",       kind: "png",  year: "2026", image: "assets/icons/cd.png",              blurb: "4 tracks · official embeds", action: "cd",      cta: "open CD 01" },
-    { title: "07_crt.png",      kind: "png",  year: "2026", image: "assets/icons/crt.png",             blurb: "scanlines, tint, bloom",       action: "lab",     cta: "open Lab" },
-    { title: "08_orb.png",      kind: "png",  year: "2026", image: "assets/icons/orb.png",             blurb: "orb",                          action: "orb",     cta: "poke it" },
-    { title: "09_work.png",     kind: "png",  year: "2026", image: "assets/icons/folder.png",          blurb: "work folder",                  action: "work",    cta: "open Work" },
-    { title: "10_archive.png",  kind: "png",  year: "2026", image: "assets/icons/folder-archive.png",  blurb: "archive folder",               action: "archive", cta: "open Archive" },
-    { title: "11_at.png",       kind: "png",  year: "2026", image: "assets/icons/at.png",              blurb: "contact",                      action: "contact", cta: "open Contact" }
+    { title: "06_work.png",     kind: "png",  year: "2026", image: "assets/icons/work.png",     blurb: "controller · work",             action: "work",    cta: "open Work" },
+    { title: "07_archive.png",  kind: "png",  year: "2026", image: "assets/icons/archive.png",  blurb: "e · archive",                   action: "archive", cta: "open Archive" },
+    { title: "08_cd.png",       kind: "png",  year: "2026", image: "assets/icons/cd.png",       blurb: "4 tracks · official embeds",    action: "cd",      cta: "open CD 01" },
+    { title: "09_info.png",     kind: "png",  year: "2026", image: "assets/icons/info.png",     blurb: "folder · info",                 action: "info",    cta: "open Info" },
+    { title: "10_at.png",       kind: "png",  year: "2026", image: "assets/icons/at.png",       blurb: "neon ring · contact",           action: "contact", cta: "open Contact" },
+    { title: "11_orb.png",      kind: "png",  year: "2026", image: "assets/icons/orb.png",      blurb: "eye · orb",                     action: "orb",     cta: "open orb" },
+    { title: "12_lab.png",      kind: "png",  year: "2026", image: "assets/icons/lab.png",      blurb: "crt desktop · lab",             action: "lab",     cta: "open Lab" },
+    { title: "13_crt01.png",    kind: "png",  year: "2026", image: "assets/icons/crt01.png",    blurb: "game crt monitor",              action: "crt01",   cta: "open CRT 01" },
+    { title: "14_sky.png",      kind: "png",  year: "2026", image: "assets/icons/sky.png",      blurb: "cloud screen crt",              action: "sky",     cta: "open SKY" },
+    { title: "15_call.png",     kind: "png",  year: "2026", image: "assets/icons/call.png",     blurb: "flip phone",                    action: "call",    cta: "open CALL" },
+    { title: "16_unknown.png",  kind: "png",  year: "2026", image: "assets/icons/unknown.png",  blurb: "red ???",                        action: "unknown", cta: "open ???" },
+    { title: "17_wireframe-tunnel.gif", kind: "gif", year: "2026", image: "assets/gallery/wireframe-tunnel-poster.jpg", blurb: "loop · grid tunnel",     action: "gallery", gi: 0, cta: "open viewer" },
+    { title: "18_halftone-eye.gif",     kind: "gif", year: "2026", image: "assets/gallery/halftone-eye-poster.jpg",     blurb: "loop · halftone eye",    action: "gallery", gi: 1, cta: "open viewer" },
+    { title: "19_equalizer.webp",       kind: "webp", year: "2026", image: "assets/gallery/equalizer.webp",              blurb: "green crt equalizer",    action: "gallery", gi: 2, cta: "open viewer" },
+    { title: "20_escape.webp",          kind: "webp", year: "2026", image: "assets/gallery/escape.webp",                 blurb: "do you want to escape?", action: "gallery", gi: 3, cta: "open viewer" },
+    { title: "21_password.webp",        kind: "webp", year: "2026", image: "assets/gallery/password.webp",               blurb: "binary silhouette",      action: "gallery", gi: 4, cta: "open viewer" },
+    { title: "22_enter.webp",           kind: "webp", year: "2026", image: "assets/gallery/enter.webp",                  blurb: "enter the matrix?",      action: "gallery", gi: 5, cta: "open viewer" },
+    { title: "23_head.webp",            kind: "webp", year: "2026", image: "assets/gallery/head.webp",                   blurb: "chrome cd head",         action: "gallery", gi: 6, cta: "open viewer" },
+    { title: "24_dither-tone.webp",     kind: "webp", year: "2026", image: "assets/gallery/dither-tone.webp",            blurb: "green matrix face",      action: "gallery", gi: 7, cta: "open viewer" }
   ],
 
   /* ── CD 01 tracks ─────────────────────────────────────────────
@@ -250,12 +283,13 @@ window.ARCHIVE_DATA = {
       ["what",   "personal web archive"],
       ["stack",  "html · css · js — no build step"],
       ["content","js/data.js"],
-      ["icons",  "256px png + 1 svg"],
+      ["icons",  "11 hand-cut 256px png"],
       ["host",   "github pages"],
       ["source", "github.com/eunbino"]
     ],
     notes: [
-      ["dec 2026", "icons redone — obsidian, chrome, acid green"],
+      ["dec 2026", "eleven icons cut out of photos — controller, e, eye, neon ring, cd, folder, crt, phone"],
+      ["dec 2026", "eight signals: two loops, six stills under crt motion"],
       ["dec 2026", "cd 01: four tracks, official embeds only"],
       ["dec 2026", "site up"]
     ]
