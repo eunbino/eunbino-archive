@@ -1,10 +1,12 @@
 # eunbino.archive
 
 Personal web archive that runs as a small Windows 2000 desktop in the browser:
-a teal `#008080` desktop, a bottom taskbar with a Start menu, `#C0C0C0` beveled
-windows with navy gradient title bars, a Notepad-style About/Info page, Explorer
-bodies for Work and Archive, a classic CD Player panel for four official streams,
-a display lab, and a BSOD binary tetris that runs inside its own Win2K window.
+the Bliss meadow wallpaper (blue sky, clouds and a green hill), ten classic small
+desktop icons, a bottom taskbar with a Start menu, `#C0C0C0` beveled windows with
+navy gradient title bars, a Notepad-style About/Info page, Explorer bodies for
+Work and Archive, a classic CD Player panel for four official streams, a display
+lab, and three brain mini-games (`BSOD_TETRIS.EXE`, `GYEOLHAP.EXE`, `CIPHER.EXE`)
+that run in their own Win2K windows.
 
 Pure HTML + CSS + vanilla JS. No framework, no build step, no audio files hosted.
 
@@ -16,27 +18,29 @@ Pure HTML + CSS + vanilla JS. No framework, no build step, no audio files hosted
 
 | Icon | What it is |
 | --- | --- |
-| `Work` | Explorer-style project list — grid / list view, tags, live & source links, pinned `tetris.exe` launcher |
-| `Archive` | Contact sheet of images and icons + a motion strip of the six signals (01–06) |
+| `Work` | Explorer-style project list — grid / list view, tags, live & source links (portfolio projects only) |
+| `Archive` | Contact sheet of images and icons + a motion strip with the one signal (`01 halftone eye`) |
 | `CD 01` | Classic CD Player — Artist / Track dropdowns, seek slider, volume, transport buttons, 4 official streams (Apple Music / Spotify fallback) |
 | `Info` | Notepad-style spec sheet and notes |
 | `@` | Contact card — copy the handle, the GitHub URL or the email |
-| `Lab` | System message + loading bar, `LAUNCH BSOD_TETRIS.EXE`, display presets (`Win2K Teal` / `CRT Phosphor`), sliders, signal feed |
-| `orb` | The pixel eye; it sways quietly, and a poke opens the viewer on the halftone eye |
-| `CRT 01` | Game CRT monitor — opens the signal viewer on the wireframe tunnel |
-| `CALL` | Flip phone — opens the viewer on the enter-the-matrix slide |
-| `???` | Red question marks — opens the viewer on the password slide |
+| `Lab` | System message + loading bar, launch buttons for all three games, display presets (`Bliss` / `Win2K Teal` / `CRT Phosphor`), sliders, signal feed |
+| `orb` | The pixel eye — opens the viewer, which loops only `halftone-eye.gif` (`01 / 01`) |
+| `CRT 01` | Game CRT monitor — launches `BSOD_TETRIS.EXE` |
+| `CALL` | Flip phone — launches `CIPHER.EXE` (Bulls & Cows) |
+| `???` | Red question marks — launches `GYEOLHAP.EXE` (결! 합!) |
 
 Also included:
 
-- **Taskbar & Start menu** — `Start` with flag mark (About, Work, Archive, CD 01, Info, Lab, BSOD Tetris.exe, Programs ▸, Signals, Contact, Reset Desktop, Shut Down…), open-window tabs, sunken tray with sound toggle and live KST clock
+- **Taskbar & Start menu** — `Start` with flag mark (About, Work, Archive, CD 01, Info, Lab, BSOD Tetris.exe, Programs ▸, Signals, Contact, Reset Desktop, Shut Down…), open-window tabs, sunken tray with sound toggle and live KST clock. `Programs ▸` lists the three games: `BSOD Tetris.exe`, `GYEOLHAP.EXE`, `CIPHER.EXE`
 - **Windows** — classic 2px bevel frames, navy gradient title bars, right-hand `_ □ ×` buttons, a `File Edit View Help` strip in every window, click-to-focus, drag by the title bar, double-click the title bar to zoom, status bars
 - **BSOD_TETRIS.EXE** — binary tetris on a `#0000FF` blue screen: white `0`/`1` blocks, ghost pieces, 7 tetrominoes with wall kicks, `SCORE / LINES / LEVEL / NEXT / BEST` (best saved in `localStorage`), `11111111 → 00000000` line-clear flash, BSOD game-over screen with `[R] REBOOT / RETRY`, 8-bit square blips (respects the sound toggle), keyboard (`← → ↑ Z X ↓ Space P R`) and big touch buttons on phones; pauses when the window loses focus
-- **Signal viewer** — every viewer icon opens a Win2K window with a black CRT screen that plays the six signals: two real GIF loops and four stills running under scanlines, a tracking band and a slow drift. `◀ ▶` step, the middle button pauses (a GIF holds its first frame), the dots jump, and it auto-advances every 4.4 s
-- **Freeform icon layout** — ten icons, one visual size (~140 px silhouette, the Work / Archive class); straight (no tilt), scattered asymmetrically on a loose collage; drag any icon on desktop and the positions are saved to `localStorage`
+- **GYEOLHAP.EXE** — The Genius 「결! 합!」 on a 3×3 board: each card carries three attributes (shape ● ▲ ■, ink black / red / blue, ground white / silver / navy-dark). Shape ink brightens on the dark ground and red uses a hatch / blue dots for colour-blind contrast. Every round is dealt so the board holds 2–6 valid HAPs (all-same or all-different on every attribute). `HAP!` judges three selected cards (+1, logged under FOUND HAPs; wrong or repeat −1), `GYEOL!` pays +3 and clears the round only when no HAP is left (−1 and a plain `NOT GYEOL!` otherwise, no count spoiler), `HINT` blinks one card of an unfound HAP (3 per board), `NEW` re-deals; SCORE · FOUND x/y · ROUND · BEST (`localStorage`)
+- **CIPHER.EXE** — Win2K security terminal (Bulls & Cows): secret code of 4 (or 3) distinct digits, 10 tries. Each guess scores `S` (strike: digit + spot), `B` (ball: digit, wrong spot) or `OUT` (no digit matches). Desktop keyboard (`0–9`, `Backspace`, `Enter`) and a big on-screen keypad, `HINT` reveals one digit, `NEW CODE` resets, `ACCESS GRANTED` / `ACCESS DENIED` dialogs reveal the code, update `BEST` and offer a new round
+- **Signal viewer** — the orb opens a Win2K window with a black CRT screen that loops `halftone-eye.gif` (`01 / 01`, no pager); the middle button pauses on the poster frame
+- **Classic icon layout** — ten icons at ~60 px (56 px on phones), straight, still (no drift), lined up in two columns on the left of the desktop and a 3-column grid at the top of the phone screen; drag any icon on desktop and the positions are saved to `localStorage`
 - **Keyboard** — `Ctrl/⌘ + 1…4` open About / Work / Archive / CD 01 · `Ctrl/⌘ + W` close · `Ctrl/⌘ + M` minimize · `Esc` closes menus & previews
-- **Mobile (≤ 768 px)** — the same collage on a taller scroll canvas (~1360 px), one-line taskbar at the bottom, a tap opens a bottom sheet
-- **Display presets** — `Lab → Win2K Teal / CRT Phosphor` (the phosphor wallpaper from the previous skin is kept as a background preset)
+- **Mobile (≤ 768 px)** — three-column still icon grid on the original meadow photo (everything fits one screen), one-line taskbar at the bottom, a tap opens a bottom sheet
+- **Display presets** — `Lab → Bliss / Win2K Teal / CRT Phosphor` (Bliss meadow is the default; the teal and phosphor wallpapers stay as presets)
 
 ## Edit everything in one file
 
@@ -45,8 +49,8 @@ All copy, links, projects, archive items and icon positions live in **`js/data.j
 | Key | What it controls |
 | --- | --- |
 | `site` | Handle, location, links, About lines, About tip |
-| `desk.icons` | Desktop icons: `x`/`y` (desktop centre, 0–1), `mx`/`my` (phone centre on the scroll canvas), `size`/`msize` (icon box px — ~146 px everywhere so each silhouette reads at ~140 px), `dur`/`delay`/`sway` (drift), `pixel: true` keeps a sprite crisp |
-| `gallery` | The six motion signals — `kind` `gif` or `still`, `src`, optional `poster`, `title`, `note` |
+| `desk.icons` | Desktop icons: `x`/`y` (desktop centre, 0–1 — the 2-column grid), `size`/`msize` (icon box px — 60 px desktop / 56 px phone), `app` (what opens: `orb`, or `tetris` / `cipher` / `gyeolhap`), `pixel: true` keeps a sprite crisp |
+| `gallery` | The one looping signal (`halftone-eye.gif`) — `kind` `gif`, `src`, `poster`, `title`, `note` |
 | `works` | Work cards — `title`, `year`, `blurb`, `tags`, `accent`, `preview`, `links.live`, `links.source` |
 | `archive` | Contact sheet entries — `title` (file name), `kind`, `year`, `image`, `blurb`, optional `action` + `cta` |
 | `tracks` | CD 01 playlist — 4 songs with `youtubeId` plus `appleId` / `spotifyId` fallback embeds and external links |
@@ -87,13 +91,15 @@ css/style.css         Windows 2000 skin: teal desktop, bevel chrome, taskbar/Sta
 js/data.js            ← editable content (everything on the desktop)
 js/app.js             desktop OS: icons, taskbar, windows, menus, lightbox, viewer, CD player, lab, tetris
 js/audio.js           Web Audio UI chimes + 8-bit tetris blips (no files)
+assets/art/bliss-desktop.webp       Bliss meadow wallpaper, 1440×900 (default desktop)
+assets/art/bliss-mobile.webp        Bliss meadow wallpaper, 640×1136 (phones + default)
 assets/art/crt-phosphor-bg.webp     CRT phosphor wallpaper (CRT Phosphor preset, 1920×1080)
 assets/wallpaper-crt-phosphor.jpg   JPEG fallback (og:image, legacy <img>)
 assets/art/thermal-chrome.webp      previous holographic chrome wallpaper (kept in Archive 04_thermal)
 assets/wallpaper-acid*.{webp,jpg}   previous acid-green wallpaper (used by Archive 01_mercury)
 assets/art/           abstract acid / dither / VHS / thermal artwork files for the Archive
 assets/icons/         10 hand-cut 256 px PNG icons (cut out from photos/sprites)
-assets/gallery/       the six motion signals — 2 GIF loops (+ posters), 4 webp stills
+assets/gallery/       halftone-eye.gif + its poster (the only signal)
 docs/preview.jpg      README preview
 ```
 
@@ -101,9 +107,10 @@ docs/preview.jpg      README preview
 
 - **CD 01** plays only official streams: each track loads its official YouTube video through the IFrame Player API (youtube-nocookie.com). If YouTube refuses to embed, the player switches to the track's official Apple Music or Spotify embed. No MP3s or other audio files are hosted in this repository.
 - **BSOD_TETRIS.EXE** is self-contained canvas code in `js/app.js`; the best score is stored in `localStorage` (`eunbino.archive.tetris.best.v1`).
-- The two signal GIFs are resized, recoloured and re-timed copies of the source loops so a page load stays light; the four stills are webp at ≤ 760 px. All of it lives in `assets/gallery/`.
-- All artwork in `assets/` is original — no third-party photos or copyrighted characters.
-- Icon positions, the display settings, the tetris best score and the Work grid/list choice are remembered per browser in `localStorage`. **Reset Desktop** restores everything.
+- `halftone-eye.gif` is a resized, recoloured copy of the source loop; it lives in `assets/gallery/` with its poster.
+- The Bliss meadow wallpaper is the owner's own meadow photo (`IMG_4021`), cropped to 16:10 for desktop and kept full-frame for phones (WebP).
+- All other artwork in `assets/` is original — no third-party photos or copyrighted characters.
+- Icon positions, the display settings, the best scores (`tetris`, `gyeolhap`, `cipher`) and the Work grid/list choice are remembered per browser in `localStorage`. **Reset Desktop** restores everything (Bliss meadow included).
 - Everything runs client-side; there is no backend and no analytics.
 
 ## Links

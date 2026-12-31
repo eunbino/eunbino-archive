@@ -77,6 +77,16 @@
       case "tetris": blip(880, 1760, 0.12, 0.07, "square", 0); blip(1320, 2640, 0.16, 0.06, "square", 0.1); break;
       case "over":   blip(440, 110, 0.5, 0.08, "sawtooth", 0); blip(220, 55, 0.7, 0.06, "square", 0.25); break;
       case "start":  blip(523, 1046, 0.08, 0.05, "square", 0); blip(784, 1046, 0.1, 0.05, "square", 0.09); break;
+      /* GYEOLHAP.EXE · CIPHER.EXE — same 8-bit square voice */
+      case "key":    blip(880, 880, 0.025, 0.038, "square", 0); break;
+      case "err":    blip(196, 130, 0.09, 0.06, "square", 0); blip(130, 98, 0.1, 0.05, "square", 0.075); break;
+      case "hap":    blip(523, 523, 0.05, 0.05, "square", 0); blip(784, 784, 0.05, 0.05, "square", 0.05); blip(1046, 1046, 0.08, 0.055, "square", 0.1); blip(1318, 1568, 0.12, 0.05, "square", 0.17); break;
+      case "gyeol":  blip(523, 523, 0.06, 0.055, "square", 0); blip(659, 659, 0.06, 0.055, "square", 0.07); blip(784, 784, 0.06, 0.055, "square", 0.14); blip(1046, 1046, 0.09, 0.06, "square", 0.21); blip(1318, 1318, 0.18, 0.055, "square", 0.3); break;
+      case "hint":   blip(1175, 880, 0.07, 0.045, "triangle", 0); blip(880, 1175, 0.08, 0.04, "triangle", 0.08); break;
+      case "ok":     blip(660, 880, 0.05, 0.045, "square", 0); break;
+      case "miss":   blip(294, 220, 0.1, 0.05, "square", 0); break;
+      case "grant":  blip(660, 660, 0.07, 0.05, "square", 0); blip(880, 880, 0.07, 0.05, "square", 0.08); blip(1320, 1320, 0.14, 0.055, "square", 0.16); blip(1760, 1760, 0.16, 0.05, "square", 0.26); break;
+      case "deny":   blip(330, 220, 0.12, 0.06, "sawtooth", 0); blip(220, 110, 0.22, 0.06, "sawtooth", 0.12); break;
       default: break;
     }
   }

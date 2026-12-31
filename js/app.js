@@ -25,10 +25,12 @@
   const coarse = () => window.matchMedia("(hover: none), (pointer: coarse)").matches;
 
   const LS = {
-    pos: "eunbino.archive.positions.v1",
-    lab: "eunbino.archive.lab.v3",        /* v3: Windows 2000 desktop defaults (bg: teal) */
+    pos: "eunbino.archive.positions.v2",   /* v2: Win2K classic 2-column icon grid */
+    lab: "eunbino.archive.lab.v4",        /* v4: Windows 2000 Bliss meadow default (teal / phosphor in Lab) */
     workView: "eunbino.archive.workview.v1",
-    tetrisBest: "eunbino.archive.tetris.best.v1"
+    tetrisBest: "eunbino.archive.tetris.best.v1",
+    gyeolBest: "eunbino.archive.gyeolhap.best.v1",
+    cipherBest: "eunbino.archive.cipher.best.v1"
   };
   function lsGet(key, fallback) {
     try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
@@ -47,7 +49,7 @@
     apps: {},                // id → { id, el, status, placed }
     cascade: 0,
     workView: lsGet(LS.workView, "grid") || "grid",
-    lab: Object.assign({ scan: 0, tint: 0, bloom: 0, contrast: 0, bg: "teal" }, lsGet(LS.lab, {}) || {}),
+    lab: Object.assign({ scan: 0, tint: 0, bloom: 0, contrast: 0, bg: "bliss" }, lsGet(LS.lab, {}) || {}),
     soundOn: false,
     orbTick: 0,
     viewers: {}              // app id → { idx, playing, timer }
@@ -80,7 +82,9 @@
         { app: "archive", label: "Archive",         icon: "assets/icons/archive.png" },
         { app: "cd",      label: "CD 01",           icon: "assets/icons/cd.png" },
         { app: "lab",     label: "Lab",             icon: "assets/icons/lab.png" },
-        { app: "tetris",  label: "BSOD Tetris.exe", bsod: true }
+        { app: "tetris",  label: "BSOD Tetris.exe", bsod: true },
+        { app: "gyeolhap", label: "GYEOLHAP.EXE", icon: "assets/icons/unknown.png" },
+        { app: "cipher",   label: "CIPHER.EXE",   icon: "assets/icons/call.png" }
       ], label: "Programs", key: "P", icon: "assets/icons/info.png" },
     { app: "gallery", label: "Signals",         key: "S", icon: "assets/icons/crt01.png" },
     { app: "contact", label: "Contact",         key: "O", icon: "assets/icons/at.png" },
@@ -187,6 +191,8 @@
   const WIN_MENUS = {
     File: (id) => [
       ...(id === "tetris" ? [{ label: "New Game", action: "tetrisNew", key: "R" }] : []),
+      ...(id === "gyeolhap" ? [{ label: "New Board", action: "gyeolNew", key: "N" }] : []),
+      ...(id === "cipher" ? [{ label: "New Code", action: "cipherNew", key: "N" }] : []),
       { label: "Close", action: "close", key: "Ctrl+W" }
     ],
     Edit: () => [
@@ -196,7 +202,9 @@
     View: (id) => [
       { label: "Zoom Window", action: "zoom" },
       ...(id === "work" ? [{ label: "Toggle Grid / List", action: "toggleView" }] : []),
-      ...(id === "tetris" ? [{ label: "Pause / Resume", action: "tetrisPause", key: "P" }] : [])
+      ...(id === "tetris" ? [{ label: "Pause / Resume", action: "tetrisPause", key: "P" }] : []),
+      ...(id === "gyeolhap" ? [{ label: "Hint", action: "gyeolHint" }] : []),
+      ...(id === "cipher" ? [{ label: "Hint", action: "cipherHint" }] : [])
     ],
     Help: () => [
       { label: "About eunbino.archive", app: "about" }
@@ -222,6 +230,18 @@
         break;
       case "tetrisPause":
         tetrisTogglePause();
+        break;
+      case "gyeolNew":
+        ghNewBoard();
+        break;
+      case "gyeolHint":
+        ghHint();
+        break;
+      case "cipherNew":
+        cpNewCode();
+        break;
+      case "cipherHint":
+        cpHint();
         break;
       case "copy":
         toast("nothing selected to copy");
@@ -541,17 +561,16 @@
     cd:      { title: "CD 01",   icon: "assets/icons/cd.png",      width: 472, height: 512, anchor: "center", build: buildCD },
     info:    { title: "Info",    icon: "assets/icons/info.png",    width: 480, height: 464, anchor: "center", build: buildInfo },
     contact: { title: "Contact", icon: "assets/icons/at.png",      width: 436, height: 300, anchor: "center", build: buildContact },
-    lab:     { title: "Lab",     icon: "assets/icons/lab.png",     width: 496, height: 496, anchor: "center", build: buildLab },
+    lab:     { title: "Lab",     icon: "assets/icons/lab.png",     width: 496, height: 572, anchor: "center", build: buildLab },
     tetris:  { title: "BSOD_TETRIS.EXE", bsod: true, width: 404, height: 742, anchor: "center", build: buildTetris },
-    gallery: { title: "Gallery", icon: "assets/icons/crt01.png",   width: 524, height: 604, anchor: "center", build: buildViewer },
-    orb:     { title: "orb",     icon: "assets/icons/orb.png",     width: 524, height: 604, anchor: "center", build: buildViewer },
-    crt01:   { title: "CRT 01",  icon: "assets/icons/crt01.png",   width: 524, height: 604, anchor: "center", build: buildViewer },
-    call:    { title: "CALL",    icon: "assets/icons/call.png",    width: 524, height: 604, anchor: "center", build: buildViewer },
-    unknown: { title: "???",     icon: "assets/icons/unknown.png", width: 524, height: 604, anchor: "center", build: buildViewer }
+    gyeolhap: { title: "GYEOLHAP.EXE", icon: "assets/icons/unknown.png", width: 472, height: 720, anchor: "center", build: buildGyeolhap },
+    cipher:  { title: "CIPHER.EXE", icon: "assets/icons/call.png",      width: 436, height: 600, anchor: "center", build: buildCipher },
+    gallery: { title: "Gallery", icon: "assets/icons/orb.png",    width: 524, height: 604, anchor: "center", build: buildViewer },
+    orb:     { title: "orb",     icon: "assets/icons/orb.png",     width: 524, height: 604, anchor: "center", build: buildViewer }
   };
 
-  /* viewer windows — each opens the 6-signal gallery at its own slide */
-  const VIEWER_START = { gallery: 0, crt01: 0, orb: 1, call: 4, unknown: 3 };
+  /* viewer windows — the orb opens the single halftone-eye signal */
+  const VIEWER_START = { gallery: 0, orb: 0 };
 
   const DOCK_APPS = [
     { id: "work",    label: "Work",    icon: "assets/icons/work.png" },
@@ -951,17 +970,7 @@
     return `<pre class="pv pv-code">${(p.code || []).map((l) => `<span>${codeLine(l) || "&nbsp;"}</span>`).join("")}</pre>`;
   }
 
-  /* pinned tetris.exe entry — first card in Work, not part of DATA.works */
-  const WORK_PINNED = {
-    run: "tetris",
-    title: "tetris.exe",
-    year: "2000",
-    blurb: "BSOD binary tetris — white 0/1 blocks on a blue screen. Keyboard and touch.",
-    tags: ["JS", "Canvas"],
-    accent: "#0000FF",
-    preview: { type: "tetris", url: "C:\\WINNT\\BSOD_TETRIS.EXE" }
-  };
-
+  /* Work is the portfolio list only — the games live on the desktop icons and in Start ▸ Programs */
   function workLinks(w) {
     if (w.run) return `<button type="button" class="work-link work-run" data-run="${esc(w.run)}">▶ Run</button>`;
     const l = w.links || {};
@@ -1005,7 +1014,7 @@
   }
 
   function buildWork() {
-    const works = [WORK_PINNED].concat(DATA.works);
+    const works = DATA.works;
     return `
     <div class="win-app work-app">
       <div class="app-toolbar">
@@ -1013,13 +1022,13 @@
           <button type="button" class="seg-btn" data-workview="grid" role="tab" aria-selected="true">Grid</button>
           <button type="button" class="seg-btn" data-workview="list" role="tab" aria-selected="false">List</button>
         </div>
-        <span class="toolbar-meta">${works.length} items · double-click opens</span>
+        <span class="toolbar-meta">${works.length} items · public repositories</span>
       </div>
       <div class="pad work-scroll">
         <div class="work-grid" data-panel="grid">${works.map(workCard).join("")}</div>
         <div class="work-list" data-panel="list" hidden>${works.map(workRow).join("")}</div>
       </div>
-      <div class="win-status"><span class="ws-cell ws-grow">${works.length} objects</span><span class="ws-cell">${DATA.works.length} repositories</span><span class="ws-cell">1 executable</span></div>
+      <div class="win-status"><span class="ws-cell ws-grow">${works.length} objects</span><span class="ws-cell">public repositories</span></div>
     </div>`;
   }
 
@@ -1041,24 +1050,6 @@
     btns.forEach((b) => b.addEventListener("click", () => { apply(b.dataset.workview); Sound.chime("tick"); }));
     el._applyWorkView = apply;
     apply(state.workView);
-    /* tetris.exe: one click runs it (works in both grid and list view) */
-    [grid, list].forEach((panel) => {
-      panel.addEventListener("click", (e) => {
-        const run = e.target.closest("[data-run]");
-        if (!run) return;
-        e.preventDefault();
-        Sound.chime("open");
-        openApp(run.dataset.run);
-      });
-      panel.addEventListener("dblclick", (e) => { if (e.target.closest("[data-run]")) e.preventDefault(); });
-      panel.addEventListener("keydown", (e) => {
-        if (e.key !== "Enter" && e.key !== " ") return;
-        const run = e.target.closest("[data-run]");
-        if (!run) return;
-        e.preventDefault();
-        openApp(run.dataset.run);
-      });
-    });
   }
 
   function toggleWorkView() {
@@ -1100,13 +1091,13 @@
         <span class="toolbar-meta">${DATA.archive.length} files</span>
       </div>
       <div class="motion-strip" role="group" aria-label="Motion signals">
-        <div class="motion-strip-head"><span>motion</span><em>${(DATA.gallery || []).length} signals · click to play</em></div>
+        <div class="motion-strip-head"><span>motion</span><em>${(DATA.gallery || []).length} signal${(DATA.gallery || []).length === 1 ? "" : "s"} · click to play</em></div>
         <div class="motion-row">${motion}</div>
       </div>
       <div class="pad work-scroll">
         <div class="arch-grid">${items}</div>
       </div>
-      <div class="win-status"><span class="ws-cell ws-grow">${DATA.archive.length} files</span><span class="ws-cell">${(DATA.gallery || []).length} signals</span><span class="ws-cell">contact sheet</span></div>
+      <div class="win-status"><span class="ws-cell ws-grow">${DATA.archive.length} files</span><span class="ws-cell">${(DATA.gallery || []).length} signal${(DATA.gallery || []).length === 1 ? "" : "s"}</span><span class="ws-cell">contact sheet</span></div>
     </div>`;
   }
 
@@ -1574,15 +1565,16 @@
   function buildViewer(id) {
     const list = DATA.gallery || [];
     const start = VIEWER_START[id] || 0;
+    const single = list.length <= 1;
     const slides = list.map((g, i) => `
       <div class="vsl${i === start ? " is-active" : ""}" data-i="${i}" data-kind="${esc(g.kind)}">
         <img alt="${esc(g.title)}" draggable="false"${i === start ? ` src="${esc(g.kind === "gif" ? g.src : g.src)}"` : ""}>
       </div>`).join("");
-    const dots = list.map((g, i) => `<button type="button" class="v-dot${i === start ? " is-active" : ""}" data-vgo="${i}" aria-label="${esc(g.title)}"></button>`).join("");
+    const dots = single ? "" : list.map((g, i) => `<button type="button" class="v-dot${i === start ? " is-active" : ""}" data-vgo="${i}" aria-label="${esc(g.title)}"></button>`).join("");
     return `
-    <div class="win-app viewer-app" data-viewer="${esc(id)}">
+    <div class="win-app viewer-app${single ? " is-single" : ""}" data-viewer="${esc(id)}">
       <div class="viewer-wrap">
-        <div class="viewer-screen" tabindex="0" role="button" aria-label="next signal">
+        <div class="viewer-screen" tabindex="0" role="button" aria-label="${single ? "signal" : "next signal"}">
           ${slides}
           <div class="vfx vfx-scan" aria-hidden="true"></div>
           <div class="vfx vfx-track" aria-hidden="true"></div>
@@ -1593,16 +1585,16 @@
           <span class="v-progress" aria-hidden="true"></span>
         </div>
         <div class="viewer-bar">
-          <button type="button" class="v-btn" data-vact="prev" aria-label="Previous signal">${V_SVG_PREV}</button>
+          ${single ? "" : `<button type="button" class="v-btn" data-vact="prev" aria-label="Previous signal">${V_SVG_PREV}</button>`}
           <button type="button" class="v-btn v-play" data-vact="play" aria-label="Pause">${V_SVG_PAUSE}${V_SVG_PLAY}</button>
-          <button type="button" class="v-btn" data-vact="next" aria-label="Next signal">${V_SVG_NEXT}</button>
+          ${single ? "" : `<button type="button" class="v-btn" data-vact="next" aria-label="Next signal">${V_SVG_NEXT}</button>`}
           <span class="viewer-count">${pad2(start + 1)} / ${pad2(list.length)}</span>
           <span class="viewer-name">${esc(list[start] ? list[start].title : "")}</span>
         </div>
-        <div class="viewer-foot">
+        ${single ? "" : `<div class="viewer-foot">
           <div class="viewer-dots" role="group" aria-label="Signals">${dots}</div>
           <span class="viewer-note">${esc(list[start] ? list[start].note : "")}</span>
-        </div>
+        </div>`}
       </div>
       <div class="win-status viewer-status"><span class="ws-cell ws-grow" id="viewerStatus">signal ${pad2(start + 1)} / ${pad2(list.length)} — ${esc(list[start] ? list[start].title : "")}</span><span class="ws-cell">${list[start] && list[start].kind === "gif" ? "loop" : "crt"}</span></div>
     </div>`;
@@ -1653,6 +1645,7 @@
     clearTimeout(vs.timer);
     vs.timer = null;
     if (!vs.playing) return;
+    if (viewerList().length < 2) return;   /* single signal: the gif loops on its own */
     vs.timer = setTimeout(() => {
       if (state.apps[id] && state.apps[id].status === "open" && state.viewers[id] && state.viewers[id].playing) viewerStep(el, id, 1);
     }, VIEWER_INTERVAL);
@@ -1660,7 +1653,7 @@
 
   function viewerStep(el, id, dir) {
     const list = viewerList();
-    if (!list.length) return;
+    if (list.length < 2) return;            /* nothing else to step to */
     const vs = viewerState(id);
     viewerGo(el, id, (vs.idx + dir + list.length) % list.length);
     Sound.chime("tick");
@@ -1696,7 +1689,8 @@
     el.querySelector(".viewer-name").textContent = g.title;
     const vst = el.querySelector("#viewerStatus");
     if (vst) vst.textContent = "signal " + pad2(i + 1) + " / " + pad2(n) + " — " + (g.title || "");
-    el.querySelector(".viewer-note").textContent = g.note || "";
+    const vnote = el.querySelector(".viewer-note");
+    if (vnote) vnote.textContent = g.note || "";
     const idxEl = el.querySelector(".v-osd-idx");
     if (idxEl) idxEl.textContent = pad2(i + 1);
     const kindEl = el.querySelector(".v-osd-kind");
@@ -1858,7 +1852,7 @@
         <input type="range" id="${id}" min="${min}" max="${max}" value="${val}">
         <span class="s-val" id="${id}Val">${val}${unit}</span>
       </label>`;
-    const bg = v.bg === "phosphor" ? "phosphor" : "teal";
+    const bg = normBg(v.bg);
     return `
     <div class="win-app lab-app">
       <div class="pad lab-pad">
@@ -1870,9 +1864,14 @@
           <div class="lab-loading-bar"><span>Loading...</span><em id="labPct">70%</em></div>
           <div class="lab-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="70"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         </div>
-        <button type="button" class="aqua-btn lab-launch" id="labTetris">LAUNCH BSOD_TETRIS.EXE</button>
+        <div class="lab-launches">
+          <button type="button" class="aqua-btn lab-launch" id="labTetris">LAUNCH BSOD_TETRIS.EXE</button>
+          <button type="button" class="aqua-btn lab-launch" id="labGyeolhap">LAUNCH GYEOLHAP.EXE</button>
+          <button type="button" class="aqua-btn lab-launch" id="labCipher">LAUNCH CIPHER.EXE</button>
+        </div>
         <div class="lab-sec-t">Display</div>
         <div class="lab-presets" role="group" aria-label="Desktop theme">
+          <button type="button" class="lab-preset${bg === "bliss" ? " is-active" : ""}" data-bg="bliss">Bliss</button>
           <button type="button" class="lab-preset${bg === "teal" ? " is-active" : ""}" data-bg="teal">Win2K Teal</button>
           <button type="button" class="lab-preset${bg === "phosphor" ? " is-active" : ""}" data-bg="phosphor">CRT Phosphor</button>
         </div>
@@ -1892,14 +1891,17 @@
           <span class="lab-feed-go" aria-hidden="true">▶</span>
         </button>
       </div>
-      <div class="win-status"><span class="ws-cell ws-grow">Lab — CRT display</span><span class="ws-cell">${bg === "phosphor" ? "crt phosphor" : "win2k teal"}</span></div>
+      <div class="win-status"><span class="ws-cell ws-grow">Lab — CRT display</span><span class="ws-cell">${bgLabel(bg)}</span></div>
     </div>`;
   }
+
+  function normBg(bg) { return bg === "phosphor" ? "phosphor" : bg === "bliss" ? "bliss" : "teal"; }
+  function bgLabel(bg) { return bg === "phosphor" ? "crt phosphor" : bg === "bliss" ? "bliss meadow" : "win2k teal"; }
 
   function applyLab(persist) {
     const v = state.lab;
     const root = document.documentElement;
-    const bg = v.bg === "phosphor" ? "phosphor" : "teal";
+    const bg = normBg(v.bg);
     root.style.setProperty("--scan-op", (Math.max(0, v.scan) / 100 * 0.8).toFixed(3));
     root.style.setProperty("--tint", v.tint + "deg");
     root.style.setProperty("--bloom", (v.bloom / 100).toFixed(3));
@@ -1912,15 +1914,16 @@
   }
 
   function setBg(bg) {
-    state.lab.bg = bg === "phosphor" ? "phosphor" : "teal";
+    state.lab.bg = normBg(bg);
     applyLab(true);
     const labEl = state.apps.lab && state.apps.lab.el;
     if (labEl) {
       $$(".lab-preset", labEl).forEach((b) => b.classList.toggle("is-active", b.dataset.bg === state.lab.bg));
       const st = labEl.querySelector(".win-status .ws-cell:last-child");
-      if (st) st.textContent = state.lab.bg === "phosphor" ? "crt phosphor" : "win2k teal";
+      if (st) st.textContent = bgLabel(state.lab.bg);
     }
-    toast(state.lab.bg === "phosphor" ? "desktop · CRT Phosphor" : "desktop · Win2K Teal");
+    const names = { bliss: "Bliss", teal: "Win2K Teal", phosphor: "CRT Phosphor" };
+    toast("desktop · " + names[state.lab.bg]);
   }
 
   function togglePhosphor(force) {
@@ -1946,7 +1949,8 @@
       $("#labTint", el).value = state.lab.tint;
       $("#labBloom", el).value = state.lab.bloom;
       $("#labContrast", el).value = state.lab.contrast;
-      $$(".lab-preset", el).forEach((b) => b.classList.toggle("is-active", b.dataset.bg === (state.lab.bg === "phosphor" ? "phosphor" : "teal")));
+      const cur = normBg(state.lab.bg);
+      $$(".lab-preset", el).forEach((b) => b.classList.toggle("is-active", b.dataset.bg === cur));
       updateLabLabels(el);
       return;
     }
@@ -1971,16 +1975,20 @@
       });
     });
     el.querySelector("#labTetris").addEventListener("click", () => { Sound.chime("open"); openApp("tetris"); });
+    el.querySelector("#labGyeolhap").addEventListener("click", () => { Sound.chime("open"); openApp("gyeolhap"); });
+    el.querySelector("#labCipher").addEventListener("click", () => { Sound.chime("open"); openApp("cipher"); });
     el.querySelector("#labBubbles").addEventListener("click", () => { spawnBubbles(26); Sound.chime("pop"); });
     el.querySelector("#labFeed").addEventListener("click", () => { Sound.chime("open"); openGalleryAt(0); });
     el.querySelector("#labReset").addEventListener("click", () => {
-      state.lab = { scan: 0, tint: 0, bloom: 0, contrast: 0, bg: "teal" };
+      state.lab = { scan: 0, tint: 0, bloom: 0, contrast: 0, bg: "bliss" };
       applyLab(true);
       el.querySelector("#labScan").value = 0;
       el.querySelector("#labTint").value = 0;
       el.querySelector("#labBloom").value = 0;
       el.querySelector("#labContrast").value = 0;
-      $$(".lab-preset", el).forEach((b) => b.classList.toggle("is-active", b.dataset.bg === "teal"));
+      $$(".lab-preset", el).forEach((b) => b.classList.toggle("is-active", b.dataset.bg === "bliss"));
+      const st = el.querySelector(".win-status .ws-cell:last-child");
+      if (st) st.textContent = bgLabel("bliss");
       updateLabLabels(el);
       toast("display reset");
     });
@@ -2025,12 +2033,12 @@
   function resetLayout() {
     state.positions = {};
     lsSet(LS.pos, {});
-    state.lab = { scan: 0, tint: 0, bloom: 0, contrast: 0, bg: "teal" };
+    state.lab = { scan: 0, tint: 0, bloom: 0, contrast: 0, bg: "bliss" };
     applyLab(true);
     const labEl = state.apps.lab && state.apps.lab.el;
     if (labEl && labEl._labBound) {
       ["labScan", "labTint", "labBloom", "labContrast"].forEach((id) => { const n = labEl.querySelector("#" + id); if (n) n.value = 0; });
-      $$(".lab-preset", labEl).forEach((b) => b.classList.toggle("is-active", b.dataset.bg === "teal"));
+      $$(".lab-preset", labEl).forEach((b) => b.classList.toggle("is-active", b.dataset.bg === "bliss"));
       updateLabLabels(labEl);
     }
     closeAllApps();
@@ -2549,6 +2557,613 @@
   }
 
   /* ══════════════════════════════════════════════════════════════
+     GYEOLHAP.EXE — The Genius 「결! 합!」 on a Win2K board
+     3×3 cards, three attributes × three values: shape (● ▲ ■),
+     ink (black / red / blue), card ground (white / silver / navy).
+     Three cards are a HAP when every attribute is all-same or all-different.
+     ══════════════════════════════════════════════════════════════ */
+  const GH_SHAPE_NAME = ["circle", "triangle", "square"];
+  const GH_COLOR_NAME = ["black", "red", "blue"];
+  const GH_BG_NAME = ["white", "silver", "dark"];
+  const GH_GLYPH = ["●", "▲", "■"];
+  const GH_KEY = ["K", "R", "B"];      /* ink: black · red · blue */
+  const GH_BGKEY = ["W", "S", "D"];    /* ground: white · silver · dark */
+  /* shape ink per ground: light grounds use the pure colour, the dark
+     ground switches to brighter tones so all three inks stay legible */
+  const GH_FG = [
+    ["#000000", "#CC0000", "#0000CC"],
+    ["#000000", "#C00000", "#0000B4"],
+    ["#F0F0F8", "#FF6262", "#7AB0FF"]
+  ];
+
+  const gh = {
+    el: null, board: [], haps: [], foundSets: [], foundTiles: new Set(), log: [],
+    sel: [], score: 0, round: 1, best: 0, hints: 3, clear: false, bound: false,
+    hintTimer: 0
+  };
+
+  function ghSound(kind) { if (Sound && typeof Sound.game === "function") Sound.game(kind); }
+  function ghBestLoad() { try { return parseInt(localStorage.getItem(LS.gyeolBest) || "0", 10) || 0; } catch (e) { return 0; } }
+  function ghBestSave(v) { try { localStorage.setItem(LS.gyeolBest, String(v)); } catch (e) {} }
+  function ghSaveBestIf() { if (gh.score > gh.best) { gh.best = gh.score; ghBestSave(gh.best); } }
+
+  function ghIsHap(a, b, c) {
+    const same = (x, y, z) => (x === y && y === z) || (x !== y && y !== z && x !== z);
+    return same(a.s, b.s, c.s) && same(a.c, b.c, c.c) && same(a.b, b.b, c.b);
+  }
+  function ghHapsOn(board) {
+    const out = [];
+    for (let i = 0; i < 9; i++) for (let j = i + 1; j < 9; j++) for (let k = j + 1; k < 9; k++)
+      if (ghIsHap(board[i], board[j], board[k])) out.push([i, j, k]);
+    return out;
+  }
+  function ghKeyOf(tri) { return tri.slice().sort((x, y) => x - y).join("-"); }
+
+  /* deal 9 distinct cards (of 27) so the board holds 2–6 valid HAPs */
+  function ghGenBoard() {
+    const deck = [];
+    for (let s = 0; s < 3; s++) for (let c = 0; c < 3; c++) for (let b = 0; b < 3; b++) deck.push({ s, c, b });
+    let fallback = null;
+    for (let attempt = 0; attempt < 8000; attempt++) {
+      const d = deck.slice();
+      for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = d[i]; d[i] = d[j]; d[j] = t; }
+      const board = d.slice(0, 9);
+      const haps = ghHapsOn(board);
+      if (haps.length >= 2 && haps.length <= 6) return board;
+      if (!fallback && haps.length) fallback = board;
+    }
+    return fallback || deck.slice(0, 9);
+  }
+
+  function ghTileHTML(card, i) {
+    const patId = card.c === 1 ? (card.b === 2 ? "ghHatchD" : "ghHatchL")
+                : card.c === 2 ? (card.b === 2 ? "ghDotsD" : "ghDotsL") : "";
+    const fill = GH_FG[card.b][card.c];
+    const stroke = card.b === 2 ? ' stroke="#FFFFFF" stroke-width="2.4" stroke-opacity=".6"' : "";
+    const over = patId ? ` fill="url(#${patId})"` : "";
+    let shape;
+    if (card.s === 0) {
+      shape = `<circle cx="50" cy="50" r="33" fill="${fill}"${stroke}/>` + (patId ? `<circle cx="50" cy="50" r="33"${over}/>` : "");
+    } else if (card.s === 1) {
+      const tri = `M50 11 L88 85 L12 85 Z`;
+      shape = `<path d="${tri}" fill="${fill}" stroke-linejoin="round"${stroke}/>` + (patId ? `<path d="${tri}"${over}/>` : "");
+    } else {
+      shape = `<rect x="17" y="17" width="66" height="66" rx="3" fill="${fill}"${stroke}/>` + (patId ? `<rect x="17" y="17" width="66" height="66" rx="3"${over}/>` : "");
+    }
+    const label = `row ${Math.floor(i / 3) + 1}, column ${(i % 3) + 1}: ${GH_SHAPE_NAME[card.s]} shape, ${GH_COLOR_NAME[card.c]} on ${GH_BG_NAME[card.b]}`;
+    return `<button type="button" class="gh-tile gh-bg-${card.b}" data-i="${i}" data-card="${card.s},${card.c},${card.b}" aria-pressed="false" aria-label="${label}">
+      <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">${shape}</svg>
+      <span class="gh-selnum" aria-hidden="true"></span>
+      <span class="gh-mark" aria-hidden="true">✓</span>
+    </button>`;
+  }
+
+  function buildGyeolhap() {
+    return `
+    <div class="win-app gh-app">
+      <div class="gh-head">
+        <div class="gh-stat"><span>SCORE</span><b id="ghScore">0</b></div>
+        <div class="gh-stat"><span>FOUND</span><b id="ghFound">0/0</b></div>
+        <div class="gh-stat"><span>ROUND</span><b id="ghRound">01</b></div>
+        <div class="gh-stat"><span>BEST</span><b id="ghBest">0</b></div>
+      </div>
+      <div class="gh-stage">
+        <div class="gh-board-wrap">
+          <div class="gh-board" id="ghBoard" role="group" aria-label="3 by 3 card board"></div>
+          <svg class="gh-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
+            <pattern id="ghHatchL" patternUnits="userSpaceOnUse" width="11" height="11" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="11" stroke="#FFFFFF" stroke-width="3.4" opacity=".78"/></pattern>
+            <pattern id="ghHatchD" patternUnits="userSpaceOnUse" width="11" height="11" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="11" stroke="#101020" stroke-width="3.4" opacity=".7"/></pattern>
+            <pattern id="ghDotsL" patternUnits="userSpaceOnUse" width="12" height="12"><circle cx="3.2" cy="3.2" r="2.2" fill="#FFFFFF" opacity=".82"/></pattern>
+            <pattern id="ghDotsD" patternUnits="userSpaceOnUse" width="12" height="12"><circle cx="3.2" cy="3.2" r="2.2" fill="#101020" opacity=".72"/></pattern>
+          </defs></svg>
+          <div class="gh-clear" id="ghClear" hidden>
+            <div class="gh-clear-win">
+              <div class="gh-clear-bar"><span>GYEOLHAP.EXE</span><b id="ghClearRound">ROUND 01 CLEAR</b></div>
+              <div class="gh-clear-body">
+                <p class="gh-clear-big">ROUND CLEAR!</p>
+                <p class="gh-clear-sub">ALL HAPS FOUND · +3 BONUS</p>
+                <button type="button" class="gh-next" id="ghNext">NEXT ROUND ▸</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="gh-msg" id="ghMsg" role="status" aria-live="polite">SELECT 3 CARDS · PRESS HAP!</div>
+      </div>
+      <div class="gh-btns">
+        <button type="button" class="gh-btn gh-btn-hap" id="ghHap">HAP!</button>
+        <button type="button" class="gh-btn gh-btn-gyeol" id="ghGyeol">GYEOL!</button>
+        <button type="button" class="gh-btn" id="ghHint">HINT</button>
+        <button type="button" class="gh-btn" id="ghNew">NEW</button>
+      </div>
+      <div class="gh-log-box">
+        <div class="gh-log-head"><span>FOUND HAPs</span><em id="ghLogCount">0</em></div>
+        <ul class="gh-log" id="ghLog"><li class="gh-log-empty">no haps found yet</li></ul>
+      </div>
+      <div class="win-status"><span class="ws-cell ws-grow" id="ghStatus">SELECTED 0/3</span><span class="ws-cell" id="ghHints">HINTS 3</span></div>
+    </div>`;
+  }
+
+  function ghLogMsg(text, tone) {
+    const m = gh.el && gh.el.querySelector("#ghMsg");
+    if (!m) return;
+    m.textContent = text;
+    m.className = "gh-msg" + (tone ? " is-" + tone : "");
+  }
+
+  function ghRenderBoard() {
+    if (!gh.el) return;
+    const board = gh.el.querySelector("#ghBoard");
+    if (board) board.innerHTML = gh.board.map((card, i) => ghTileHTML(card, i)).join("");
+  }
+
+  function ghFlash(indices, cls, ms) {
+    if (!gh.el) return;
+    indices.forEach((i) => {
+      const t = gh.el.querySelector('.gh-tile[data-i="' + i + '"]');
+      if (!t) return;
+      t.classList.remove(cls);
+      void t.offsetWidth;
+      t.classList.add(cls);
+      setTimeout(() => t.classList.remove(cls), ms || 520);
+    });
+  }
+
+  function ghSync() {
+    const el = gh.el; if (!el) return;
+    const set = (id, v) => { const n = el.querySelector("#" + id); if (n) n.textContent = v; };
+    el.querySelectorAll(".gh-tile").forEach((t) => {
+      const i = parseInt(t.dataset.i, 10);
+      const pos = gh.sel.indexOf(i);
+      t.classList.toggle("is-sel", pos >= 0);
+      t.classList.toggle("is-found", gh.foundTiles.has(i));
+      t.setAttribute("aria-pressed", pos >= 0 ? "true" : "false");
+      const n = t.querySelector(".gh-selnum");
+      if (n) n.textContent = pos >= 0 ? String(pos + 1) : "";
+    });
+    const log = el.querySelector("#ghLog");
+    if (log) {
+      log.innerHTML = gh.log.length
+        ? gh.log.map((it) => `<li><b>#${pad2(it.n)}</b><span>${esc(it.text)}</span><em>+1</em></li>`).join("")
+        : `<li class="gh-log-empty">no haps found yet</li>`;
+      log.scrollTop = log.scrollHeight;
+    }
+    set("ghScore", String(gh.score));
+    set("ghFound", gh.foundSets.length + "/" + gh.haps.length);
+    set("ghRound", pad2(gh.round));
+    set("ghBest", String(gh.best));
+    set("ghStatus", "SELECTED " + gh.sel.length + "/3");
+    set("ghHints", "HINTS " + gh.hints);
+    set("ghLogCount", String(gh.foundSets.length));
+  }
+
+  function ghDeal() {
+    gh.board = ghGenBoard();
+    gh.haps = ghHapsOn(gh.board);
+    gh.foundSets = [];
+    gh.foundTiles = new Set();
+    gh.log = [];
+    gh.sel = [];
+    gh.hints = 3;
+    gh.clear = false;
+    if (gh.hintTimer) { clearTimeout(gh.hintTimer); gh.hintTimer = 0; }
+    if (gh.el) {
+      const panel = gh.el.querySelector("#ghClear");
+      if (panel) panel.hidden = true;
+      gh.el.querySelectorAll(".gh-tile.is-hint, .gh-tile.is-bad, .gh-tile.is-ok").forEach((t) => t.classList.remove("is-hint", "is-bad", "is-ok"));
+    }
+    ghRenderBoard();
+    ghSync();
+  }
+
+  function ghNewBoard() {
+    if (!gh.el) return;
+    ghDeal();
+    ghLogMsg("NEW BOARD · SELECT 3 CARDS · PRESS HAP!", "");
+    ghSound("start");
+  }
+
+  function ghNextRound() {
+    if (!gh.el) return;
+    gh.round += 1;
+    ghDeal();
+    ghLogMsg("ROUND " + pad2(gh.round) + " · SELECT 3 CARDS · PRESS HAP!", "");
+    ghSound("start");
+  }
+
+  function ghToggleSelect(i) {
+    if (gh.clear || isNaN(i)) return;
+    const at = gh.sel.indexOf(i);
+    if (at >= 0) { gh.sel.splice(at, 1); ghSound("key"); }
+    else if (gh.sel.length >= 3) { ghSound("err"); ghLogMsg("3 CARDS SELECTED · PRESS HAP! OR DESELECT", "warn"); return; }
+    else { gh.sel.push(i); ghSound("key"); }
+    ghSync();
+    if (gh.sel.length === 3) ghLogMsg("3 SELECTED · PRESS HAP! TO JUDGE", "");
+    else ghLogMsg(gh.sel.length ? "SELECTED " + gh.sel.length + "/3" : "SELECT 3 CARDS · PRESS HAP!", "");
+  }
+
+  function ghJudge() {
+    if (!gh.el || gh.clear) return;
+    if (gh.sel.length !== 3) { ghSound("err"); ghLogMsg("SELECT 3 CARDS FIRST", "warn"); return; }
+    const tri = gh.sel.slice().sort((a, b) => a - b);
+    const key = tri.join("-");
+    const cards = tri.map((i) => gh.board[i]);
+    if (!ghIsHap(cards[0], cards[1], cards[2])) {
+      gh.score -= 1; ghSaveBestIf();
+      ghFlash(tri, "is-bad");
+      ghSound("err");
+      gh.sel = [];
+      ghSync();
+      ghLogMsg("NOT A HAP!  −1", "bad");
+      return;
+    }
+    if (gh.foundSets.indexOf(key) >= 0) {
+      gh.score -= 1; ghSaveBestIf();
+      ghFlash(tri, "is-bad");
+      ghSound("err");
+      gh.sel = [];
+      ghSync();
+      ghLogMsg("ALREADY FOUND!  −1", "bad");
+      return;
+    }
+    gh.score += 1;
+    gh.foundSets.push(key);
+    tri.forEach((i) => gh.foundTiles.add(i));
+    const desc = tri.map((i) => { const c = gh.board[i]; return GH_GLYPH[c.s] + GH_KEY[c.c] + "/" + GH_BGKEY[c.b]; }).join("  ");
+    gh.log.push({ n: gh.log.length + 1, text: "CELLS " + tri.map((i) => i + 1).join("·") + "   " + desc });
+    ghSaveBestIf();
+    ghFlash(tri, "is-ok");
+    ghSound("hap");
+    gh.sel = [];
+    ghSync();
+    const rest = gh.haps.length - gh.foundSets.length;
+    ghLogMsg(rest === 0 ? "HAP!  +1 · ALL HAPS FOUND — PRESS GYEOL!" : "HAP!  +1", "ok");
+  }
+
+  function ghGyeol() {
+    if (!gh.el || gh.clear) return;
+    const rest = gh.haps.length - gh.foundSets.length;
+    if (rest > 0) {
+      gh.score -= 1; ghSaveBestIf();
+      ghSound("err");
+      ghSync();
+      ghLogMsg("NOT GYEOL!  −1", "bad");
+      return;
+    }
+    gh.score += 3;
+    gh.clear = true;
+    ghSaveBestIf();
+    ghSound("gyeol");
+    ghSync();
+    ghLogMsg("GYEOL!  +3 · ROUND CLEAR!", "ok");
+    const rt = gh.el.querySelector("#ghClearRound");
+    if (rt) rt.textContent = "ROUND " + pad2(gh.round) + " CLEAR";
+    const panel = gh.el.querySelector("#ghClear");
+    if (panel) panel.hidden = false;
+  }
+
+  function ghHint() {
+    if (!gh.el || gh.clear) return;
+    if (gh.hints <= 0) { ghSound("err"); ghLogMsg("NO HINTS LEFT ON THIS BOARD", "warn"); return; }
+    const open = gh.haps.filter((h) => gh.foundSets.indexOf(ghKeyOf(h)) < 0);
+    if (!open.length) { ghSound("err"); ghLogMsg("NO HAPS LEFT — PRESS GYEOL!", "warn"); return; }
+    const h = open[Math.floor(Math.random() * open.length)];
+    const i = h[Math.floor(Math.random() * h.length)];
+    gh.hints -= 1;
+    ghSound("hint");
+    ghFlash([i], "is-hint", 3200);
+    ghSync();
+    ghLogMsg("HINT — ONE CARD OF A HAP IS BLINKING", "warn");
+  }
+
+  function initGyeolhap(el) {
+    gh.el = el;
+    gh.best = ghBestLoad();
+    if (!gh.bound) {
+      gh.bound = true;
+      el.addEventListener("click", (e) => {
+        const tile = e.target.closest(".gh-tile");
+        if (tile) { ghToggleSelect(parseInt(tile.dataset.i, 10)); return; }
+        const btn = e.target.closest("button");
+        if (!btn) return;
+        if (btn.id === "ghHap") ghJudge();
+        else if (btn.id === "ghGyeol") ghGyeol();
+        else if (btn.id === "ghHint") ghHint();
+        else if (btn.id === "ghNew") ghNewBoard();
+        else if (btn.id === "ghNext") ghNextRound();
+      });
+    }
+    gh.round = 1;
+    gh.score = 0;
+    ghDeal();
+    ghLogMsg("SELECT 3 CARDS · PRESS HAP!", "");
+    ghSound("start");
+  }
+
+  function gyeolhapOpen(el) {
+    gh.el = el;
+    gh.best = ghBestLoad();
+    ghSync();
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     CIPHER.EXE — Win2K security terminal (Bulls & Cows)
+     Secret code of 4 (or 3) distinct digits. S = strike (digit + spot),
+     B = ball (digit, wrong spot), OUT = no digit matches. Ten tries.
+     ══════════════════════════════════════════════════════════════ */
+  const CP_MAX = 10;
+  const cp = {
+    el: null, len: 4, code: [], entry: [], attempts: 0, log: [],
+    hints: 1, hintPos: -1, status: "play", best: { 3: 0, 4: 0 }, bound: false
+  };
+
+  function cpSound(kind) { if (Sound && typeof Sound.game === "function") Sound.game(kind); }
+  function cpBestLoad() {
+    try {
+      const v = JSON.parse(localStorage.getItem(LS.cipherBest) || "{}") || {};
+      return { 3: parseInt(v["3"] || 0, 10) || 0, 4: parseInt(v["4"] || 0, 10) || 0 };
+    } catch (e) { return { 3: 0, 4: 0 }; }
+  }
+  function cpBestSave() { try { localStorage.setItem(LS.cipherBest, JSON.stringify(cp.best)); } catch (e) {} }
+  function cpGenCode(len) {
+    const d = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+    for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = d[i]; d[i] = d[j]; d[j] = t; }
+    return d.slice(0, len);
+  }
+
+  function buildCipher() {
+    const keys = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+    return `
+    <div class="win-app cp-app">
+      <div class="cp-head">
+        <div class="cp-head-row">
+          <div class="cp-hcell cp-access"><span>ACCESS</span><b id="cpAccess">LOCKED</b></div>
+          <div class="cp-hcell"><span>ATTEMPTS</span><b id="cpAttempts">0/10</b></div>
+          <div class="cp-hcell"><span>BEST</span><b id="cpBest">—</b></div>
+        </div>
+        <div class="cp-head-row cp-tools">
+          <div class="cp-diff" role="group" aria-label="Code length">
+            <button type="button" class="cp-diff-btn is-active" data-len="4">4 DIGITS</button>
+            <button type="button" class="cp-diff-btn" data-len="3">3 DIGITS</button>
+          </div>
+          <button type="button" class="cp-mini" id="cpHint">HINT</button>
+          <button type="button" class="cp-mini" id="cpNew">NEW CODE</button>
+        </div>
+      </div>
+      <div class="cp-slots-wrap">
+        <div class="cp-slots" id="cpSlots" role="group" aria-label="Entered digits"></div>
+        <div class="cp-hintline" id="cpHintLine" hidden></div>
+      </div>
+      <div class="cp-msg" id="cpMsg" role="status" aria-live="polite">ENTER 4 DIGITS · NO REPEATS · 10 TRIES</div>
+      <div class="cp-log-box">
+        <div class="cp-log-head"><span>#</span><span>GUESS</span><span>RESULT</span></div>
+        <div class="cp-log" id="cpLog" role="log" aria-label="Attempt log"><div class="cp-log-empty">no attempts yet</div></div>
+      </div>
+      <div class="cp-pad" role="group" aria-label="Number keypad">
+        ${keys.map((n) => `<button type="button" class="cp-key" data-key="${n}">${n}</button>`).join("")}
+        <button type="button" class="cp-key cp-key-del" data-key="DEL">DEL</button>
+        <button type="button" class="cp-key" data-key="0">0</button>
+        <button type="button" class="cp-key cp-key-enter" data-key="ENTER">ENTER</button>
+      </div>
+      <div class="win-status"><span class="ws-cell ws-grow" id="cpStatus">CIPHER.EXE — 4-digit code, no repeats</span><span class="ws-cell cp-keyhint">KEYBOARD 0–9 · DEL · ENTER</span></div>
+      <div class="cp-dialog" id="cpDialog" hidden>
+        <div class="cp-dialog-win" role="alertdialog" aria-labelledby="cpDialogBig">
+          <div class="cp-dialog-bar"><span id="cpDialogTitle">CIPHER.EXE — ACCESS GRANTED</span></div>
+          <div class="cp-dialog-body">
+            <p class="cp-dialog-big" id="cpDialogBig">ACCESS GRANTED</p>
+            <p class="cp-dialog-sub" id="cpDialogSub"></p>
+            <div class="cp-dialog-code" id="cpDialogCode"></div>
+            <button type="button" class="cp-dialog-btn" id="cpDialogBtn">NEW CODE</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function cpMsg(text, tone) {
+    const m = cp.el && cp.el.querySelector("#cpMsg");
+    if (!m) return;
+    m.textContent = text;
+    m.className = "cp-msg" + (tone ? " is-" + tone : "");
+  }
+
+  function cpRender() {
+    const el = cp.el; if (!el) return;
+    const set = (id, v) => { const n = el.querySelector("#" + id); if (n) n.textContent = v; };
+    el.classList.toggle("is-won", cp.status === "won");
+    el.classList.toggle("is-lost", cp.status === "lost");
+    const acc = el.querySelector("#cpAccess");
+    if (acc) acc.textContent = cp.status === "won" ? "GRANTED" : cp.status === "lost" ? "DENIED" : "LOCKED";
+    set("cpAttempts", cp.attempts + "/" + CP_MAX);
+    set("cpBest", cp.best[cp.len] ? String(cp.best[cp.len]) : "—");
+    set("cpStatus", "CIPHER.EXE — " + cp.len + "/" + cp.len + " digits · " + (cp.status === "play" ? (CP_MAX - cp.attempts) + " tries left" : cp.status === "won" ? "code cracked" : "locked out"));
+    /* slots */
+    const slots = el.querySelector("#cpSlots");
+    if (slots) {
+      let out = "";
+      for (let i = 0; i < cp.len; i++) {
+        const typed = cp.entry[i];
+        const hinted = cp.hintPos === i;
+        const cls = "cp-slot" + (typed != null ? " is-filled" : "") + (cp.status === "play" && i === cp.entry.length ? " is-cursor" : "") + (hinted && typed == null ? " is-hint" : "");
+        const val = typed != null ? typed : (hinted ? cp.code[i] : "");
+        out += `<div class="${cls}" data-slot="${i}"><span>${val}</span></div>`;
+      }
+      slots.innerHTML = out;
+    }
+    const hl = el.querySelector("#cpHintLine");
+    if (hl) {
+      if (cp.hintPos >= 0) {
+        hl.hidden = false;
+        hl.innerHTML = "HINT · " + cp.code.map((d, i) => `<b>${i === cp.hintPos ? d : "▢"}</b>`).join(" ");
+      } else { hl.hidden = true; hl.innerHTML = ""; }
+    }
+    /* log */
+    const log = el.querySelector("#cpLog");
+    if (log) {
+      log.innerHTML = cp.log.length
+        ? cp.log.map((it) => `<div class="cp-row${it.win ? " is-win" : ""}${it.out ? " is-out" : ""}" data-n="${pad2(it.n)}"><span class="cp-c-n">#${pad2(it.n)}</span><span class="cp-c-g">${it.guess.join(" ")}</span><span class="cp-c-r">${esc(it.result)}</span></div>`).join("")
+        : `<div class="cp-log-empty">no attempts yet</div>`;
+      log.scrollTop = log.scrollHeight;
+    }
+    /* difficulty buttons */
+    el.querySelectorAll(".cp-diff-btn").forEach((b) => b.classList.toggle("is-active", parseInt(b.dataset.len, 10) === cp.len));
+  }
+
+  function cpShowDialog(won) {
+    const dlg = cp.el && cp.el.querySelector("#cpDialog");
+    if (!dlg) return;
+    dlg.classList.toggle("is-granted", won);
+    dlg.classList.toggle("is-denied", !won);
+    dlg.querySelector("#cpDialogTitle").textContent = "CIPHER.EXE — " + (won ? "ACCESS GRANTED" : "ACCESS DENIED");
+    dlg.querySelector("#cpDialogBig").textContent = won ? "ACCESS GRANTED" : "ACCESS DENIED";
+    dlg.querySelector("#cpDialogSub").textContent = won
+      ? "CODE CRACKED IN " + cp.attempts + " ATTEMPT" + (cp.attempts === 1 ? "" : "S") + " · BEST " + cp.best[cp.len]
+      : "OUT OF ATTEMPTS (" + CP_MAX + ") · THE CODE WAS";
+    dlg.querySelector("#cpDialogCode").textContent = cp.code.join(" ");
+    const btn = dlg.querySelector("#cpDialogBtn");
+    btn.textContent = won ? "NEW CODE" : "RETRY";
+    dlg.hidden = false;
+    try { btn.focus({ preventScroll: true }); } catch (e) {}
+  }
+
+  function cpDialogAction() {
+    if (!cp.el) return;
+    const dlg = cp.el.querySelector("#cpDialog");
+    if (dlg) dlg.hidden = true;
+    cpNewCode();
+  }
+
+  function cpNewCode(len) {
+    if (!cp.el) return;
+    if (len === 3 || len === 4) cp.len = len;
+    cp.code = cpGenCode(cp.len);
+    cp.entry = [];
+    cp.attempts = 0;
+    cp.log = [];
+    cp.hints = 1;
+    cp.hintPos = -1;
+    cp.status = "play";
+    const dlg = cp.el.querySelector("#cpDialog");
+    if (dlg) dlg.hidden = true;
+    cpSound("start");
+    cpMsg("ENTER " + cp.len + " DIGITS · NO REPEATS · " + CP_MAX + " TRIES", "");
+    cpRender();
+  }
+
+  function cpInput(key) {
+    if (!cp.el) return;
+    if (cp.status !== "play") {
+      if (key === "ENTER") cpDialogAction();
+      return;
+    }
+    if (key === "DEL") {
+      if (cp.entry.length) { cp.entry.pop(); cpSound("key"); cpRender(); }
+      return;
+    }
+    if (key === "ENTER") { cpSubmit(); return; }
+    if (!/^[0-9]$/.test(key)) return;
+    const d = parseInt(key, 10);
+    if (cp.entry.indexOf(d) >= 0) { cpSound("err"); cpMsg("NO DUPLICATES — DIGIT " + d + " ALREADY USED", "warn"); return; }
+    if (cp.entry.length >= cp.len) { cpSound("err"); cpMsg("FULL · PRESS ENTER OR DEL", "warn"); return; }
+    cp.entry.push(d);
+    cpSound("key");
+    cpRender();
+  }
+
+  function cpSubmit() {
+    if (!cp.el) return;
+    if (cp.entry.length < cp.len) { cpSound("err"); cpMsg("ENTER " + cp.len + " DIGITS", "warn"); return; }
+    const guess = cp.entry.slice();
+    let s = 0, b = 0;
+    for (let i = 0; i < cp.len; i++) {
+      if (guess[i] === cp.code[i]) s++;
+      else if (cp.code.indexOf(guess[i]) >= 0) b++;
+    }
+    cp.attempts += 1;
+    const out = s === 0 && b === 0;
+    const result = out ? "OUT" : s + "S " + b + "B";
+    const won = s === cp.len;
+    const lost = !won && cp.attempts >= CP_MAX;
+    cp.log.push({ n: cp.attempts, guess, result, win: won, out });
+    cp.entry = [];
+    if (won) {
+      cp.status = "won";
+      if (!cp.best[cp.len] || cp.attempts < cp.best[cp.len]) { cp.best[cp.len] = cp.attempts; cpBestSave(); }
+      cpSound("grant");
+      cpRender();
+      cpMsg("ACCESS GRANTED — CODE " + cp.code.join(" ") + " · " + cp.attempts + " ATTEMPTS", "ok");
+      cpShowDialog(true);
+    } else if (lost) {
+      cp.status = "lost";
+      cpSound("deny");
+      cpRender();
+      cpMsg("ACCESS DENIED — CODE WAS " + cp.code.join(" ") + " · PRESS RETRY", "bad");
+      cpShowDialog(false);
+    } else {
+      cpSound(out ? "miss" : "ok");
+      cpRender();
+      cpMsg(out ? "OUT — NO DIGIT MATCHES" : result + " — KEEP GOING", out ? "warn" : "");
+    }
+  }
+
+  function cpHint() {
+    if (!cp.el || cp.status !== "play") return;
+    if (cp.hints <= 0) { cpSound("err"); cpMsg("HINT ALREADY USED ON THIS CODE", "warn"); return; }
+    const open = [];
+    for (let i = 0; i < cp.len; i++) if (i !== cp.hintPos) open.push(i);
+    const pos = open[Math.floor(Math.random() * open.length)];
+    cp.hintPos = pos;
+    cp.hints -= 1;
+    cpSound("hint");
+    cpRender();
+    cpMsg("HINT — POSITION " + (pos + 1) + " IS " + cp.code[pos], "warn");
+  }
+
+  function cipherOnKey(e) {
+    const app = state.apps.cipher;
+    if (!app || app.status !== "open" || state.focused !== "cipher") return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const tag = (e.target && e.target.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "select" || tag === "textarea") return;
+    const k = e.key;
+    if (/^[0-9]$/.test(k)) { cpInput(k); if (cp.status === "play") e.preventDefault(); }
+    else if (k === "Backspace") { cpInput("DEL"); e.preventDefault(); }
+    else if (k === "Enter") { cpInput("ENTER"); e.preventDefault(); }
+  }
+
+  function initCipher(el) {
+    cp.el = el;
+    cp.best = cpBestLoad();
+    if (!cp.bound) {
+      cp.bound = true;
+      el.addEventListener("click", (e) => {
+        const key = e.target.closest(".cp-key");
+        if (key) { cpInput(key.dataset.key); return; }
+        const diff = e.target.closest(".cp-diff-btn");
+        if (diff) {
+          const l = parseInt(diff.dataset.len, 10);
+          if (l !== cp.len) cpNewCode(l);
+          Sound.chime("tick");
+          return;
+        }
+        const b = e.target.closest("button");
+        if (!b) return;
+        if (b.id === "cpHint") cpHint();
+        else if (b.id === "cpNew") cpNewCode();
+        else if (b.id === "cpDialogBtn") cpDialogAction();
+      });
+      document.addEventListener("keydown", cipherOnKey);
+    }
+    cp.len = 4;
+    cpNewCode(4);
+  }
+
+  function cipherOpen(el) {
+    cp.el = el;
+    cp.best = cpBestLoad();
+    cpRender();
+  }
+
+  /* ══════════════════════════════════════════════════════════════
      AFTER-BUILD / AFTER-OPEN HOOKS
      ══════════════════════════════════════════════════════════════ */
   const AFTER_BUILD = {
@@ -2559,22 +3174,20 @@
     contact: initContact,
     lab: initLab,
     tetris: initTetris,
+    gyeolhap: initGyeolhap,
+    cipher: initCipher,
     gallery: initViewer,
-    orb: initViewer,
-    crt01: initViewer,
-    call: initViewer,
-    unknown: initViewer
+    orb: initViewer
   };
   const AFTER_OPEN = {
     work: (el) => { if (el._applyWorkView) { /* keep view */ } },
     cd: (el) => { if (!el.querySelector("#cdEmbedHost").firstChild) mountStream(el, false); updateCDUI(el); },
     lab: (el) => initLab(el),
     tetris: tetrisOpen,
+    gyeolhap: gyeolhapOpen,
+    cipher: cipherOpen,
     gallery: viewerResume,
-    orb: viewerResume,
-    crt01: viewerResume,
-    call: viewerResume,
-    unknown: viewerResume
+    orb: viewerResume
   };
 
   /* ══════════════════════════════════════════════════════════════
