@@ -65,8 +65,25 @@
     if (typeof api.onUiSound === "function") api.onUiSound(uiSound);
   }
 
+  /* ── BSOD_TETRIS.EXE — short 8-bit square blips (same sound toggle) ── */
+  function game(kind) {
+    if (!uiSound) return;
+    switch (kind) {
+      case "move":   blip(440, 440, 0.03, 0.045, "square", 0); break;
+      case "rotate": blip(660, 660, 0.04, 0.05, "square", 0); break;
+      case "drop":   blip(220, 110, 0.07, 0.06, "square", 0); break;
+      case "lock":   blip(150, 120, 0.05, 0.05, "square", 0); break;
+      case "clear":  blip(880, 1320, 0.09, 0.06, "square", 0); blip(1320, 1760, 0.11, 0.055, "square", 0.08); break;
+      case "tetris": blip(880, 1760, 0.12, 0.07, "square", 0); blip(1320, 2640, 0.16, 0.06, "square", 0.1); break;
+      case "over":   blip(440, 110, 0.5, 0.08, "sawtooth", 0); blip(220, 55, 0.7, 0.06, "square", 0.25); break;
+      case "start":  blip(523, 1046, 0.08, 0.05, "square", 0); blip(784, 1046, 0.1, 0.05, "square", 0.09); break;
+      default: break;
+    }
+  }
+
   /* ── Export ────────────────────────────────────────────────── */
   api.chime = chime;
+  api.game = game;
   api.setUiSound = setUiSound;
   api.state = function () { return { playing: false, uiSound: uiSound }; };
 

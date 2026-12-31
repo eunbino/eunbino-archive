@@ -26,8 +26,9 @@
 
   const LS = {
     pos: "eunbino.archive.positions.v1",
-    lab: "eunbino.archive.lab.v2",
-    workView: "eunbino.archive.workview.v1"
+    lab: "eunbino.archive.lab.v3",        /* v3: Windows 2000 desktop defaults (bg: teal) */
+    workView: "eunbino.archive.workview.v1",
+    tetrisBest: "eunbino.archive.tetris.best.v1"
   };
   function lsGet(key, fallback) {
     try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
@@ -46,7 +47,7 @@
     apps: {},                // id → { id, el, status, placed }
     cascade: 0,
     workView: lsGet(LS.workView, "grid") || "grid",
-    lab: Object.assign({ scan: 0, tint: 0, bloom: 0, contrast: 0, phosphor: 1 }, lsGet(LS.lab, {}) || {}),
+    lab: Object.assign({ scan: 0, tint: 0, bloom: 0, contrast: 0, bg: "teal" }, lsGet(LS.lab, {}) || {}),
     soundOn: false,
     orbTick: 0,
     viewers: {}              // app id → { idx, playing, timer }
@@ -63,152 +64,144 @@
   }
 
   /* ══════════════════════════════════════════════════════════════
-     MENU BAR
+     WINDOWS 2000 SHELL — Start menu, taskbar tabs, tray clock
      ══════════════════════════════════════════════════════════════ */
-  const MENUS = [
-    { id: "file", label: "File", items: [
-      { label: "Open About", app: "about", key: "⌘1" },
-      { label: "Open Work", app: "work", key: "⌘2" },
-      { label: "Open Archive", app: "archive", key: "⌘3" },
-      { label: "Open CD 01", app: "cd", key: "⌘4" },
-      { sep: true },
-      { label: "Close Window", action: "close", key: "⌘W" }
-    ]},
-    { id: "view", label: "View", items: [
-      { label: "Work: Toggle Grid / List", action: "toggleView" },
-      { label: "Phosphor Green", action: "phosphor", check: "phosphor" },
-      { label: "Zoom Focused Window", action: "zoom" },
-      { label: "Sound", action: "sound", check: "sound" },
-      { sep: true },
-      { label: "Reset Layout", action: "reset", key: "⌥⌘R" }
-    ]},
-    { id: "archive", label: "Archive", items: [
-      { label: "Work Folder", app: "work" },
-      { label: "Archive Folder", app: "archive" },
-      { label: "CD 01 Player", app: "cd" },
-      { sep: true },
-      { label: "Info", app: "info" },
-      { label: "Contact", app: "contact" },
-      { label: "Lab", app: "lab" },
-      { sep: true },
-      { label: "Gallery", app: "gallery" },
-      { label: "orb", app: "orb" },
-      { label: "CRT 01", app: "crt01" },
-      { label: "SKY", app: "sky" },
-      { label: "CALL", app: "call" },
-      { label: "???", app: "unknown" }
-    ]},
-    { id: "window", label: "Window", items: [
-      { label: "Minimize Window", action: "minimize", key: "⌘M" },
-      { label: "Zoom Focused Window", action: "zoom" },
-      { sep: true },
-      { label: "Close Window", action: "close", key: "⌘W" }
-    ]}
+  const START_ITEMS = [
+    { app: "about",   label: "About",           key: "A", icon: "assets/icons/info.png" },
+    { app: "work",    label: "Work",            key: "W", icon: "assets/icons/work.png" },
+    { app: "archive", label: "Archive",         key: "A", icon: "assets/icons/archive.png" },
+    { app: "cd",      label: "CD 01",           key: "C", icon: "assets/icons/cd.png" },
+    { app: "info",    label: "Info",            key: "I", icon: "assets/icons/info.png" },
+    { app: "lab",     label: "Lab",             key: "L", icon: "assets/icons/lab.png" },
+    { app: "tetris",  label: "BSOD Tetris.exe", key: "T", bsod: true },
+    { sep: true },
+    { sub: [
+        { app: "work",    label: "Work",            icon: "assets/icons/work.png" },
+        { app: "archive", label: "Archive",         icon: "assets/icons/archive.png" },
+        { app: "cd",      label: "CD 01",           icon: "assets/icons/cd.png" },
+        { app: "lab",     label: "Lab",             icon: "assets/icons/lab.png" },
+        { app: "tetris",  label: "BSOD Tetris.exe", bsod: true }
+      ], label: "Programs", key: "P", icon: "assets/icons/info.png" },
+    { app: "gallery", label: "Signals",         key: "S", icon: "assets/icons/crt01.png" },
+    { app: "contact", label: "Contact",         key: "O", icon: "assets/icons/at.png" },
+    { sep: true },
+    { action: "reset", label: "Reset Desktop",  key: "R", icon: "assets/icons/lab.png" },
+    { shut: true, label: "Shut Down...",        key: "U" }
   ];
 
-  let openMenu = null;
+  let startOpen = false;
 
-  /* the trigger button of a menubar drop (menu tab or the apple mark) */
-  function menuTrigger(item) {
-    return item ? item.querySelector(":scope > .mb-btn, :scope > .mb-mark") : null;
+  function startLabel(label, key) {
+    if (!key) return esc(label);
+    const i = label.toLowerCase().indexOf(key.toLowerCase());
+    if (i < 0) return esc(label);
+    return esc(label.slice(0, i)) + "<u>" + esc(label[i]) + "</u>" + esc(label.slice(i + 1));
   }
-
-  /* keep the Mac menubar in sync: active app label + ✓ on active toggles */
-  function syncMenuBar() {
-    const appEl = $("#mbAppName");
-    if (!appEl) return;
-    const active = state.focused && APPS[state.focused] ? APPS[state.focused] : null;
-    const name = active ? active.title : "eunbino";
-    if (appEl.textContent !== name) appEl.textContent = name;
-    appEl.title = active ? "eunbino — " + active.title : "eunbino — active window";
-    $$("#menubar .mb-action[data-check]").forEach((el) => {
-      const c = el.dataset.check;
-      const on = c === "phosphor" ? !!state.lab.phosphor
-               : c === "sound" ? !!state.soundOn : false;
-      const slot = el.querySelector(".mb-check");
-      if (slot) slot.textContent = on ? "✓" : "";
-      el.setAttribute("aria-checked", on ? "true" : "false");
-    });
+  function startIcon(it) {
+    if (it.bsod) return `<span class="tb-ico-bsod" aria-hidden="true">0</span>`;
+    if (it.shut) return `<span class="tb-ico-shut" aria-hidden="true"></span>`;
+    if (it.icon) return `<img src="${esc(it.icon)}" alt="" aria-hidden="true">`;
+    return `<span class="tb-ico-blank" aria-hidden="true"></span>`;
   }
-
-  function initMenus() {
-    const wrap = $("#mbMenus");
-    wrap.innerHTML = MENUS.map((m) => `
-      <div class="mb-item has-drop" data-menu="${m.id}">
-        <button type="button" class="mb-btn" aria-haspopup="true" aria-expanded="false">${esc(m.label)}</button>
-        <div class="mb-drop" role="menu">
-          ${m.items.map((it) => it.sep
-            ? `<div class="mb-sep" role="separator"></div>`
-            : `<button type="button" class="mb-action" role="${it.check ? "menuitemcheckbox" : "menuitem"}"${it.app ? ` data-app="${it.app}"` : ""}${it.action ? ` data-action="${it.action}"` : ""}${it.check ? ` data-check="${it.check}" aria-checked="false"` : ""}>
-                 <span class="mb-check" aria-hidden="true"></span><span class="mb-label">${esc(it.label)}</span>${it.key ? `<kbd>${esc(it.key)}</kbd>` : ""}
-               </button>`).join("")}
-        </div>
-      </div>`).join("");
-
-    /* dropdown behaviour (apple mark, menu tabs, clock) */
-    $$(".has-drop", $("#menubar")).forEach((item) => {
-      const btn = menuTrigger(item);
-      if (!btn) return;
-      btn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        if (openMenu === item) { setMenu(null); return; }
-        if (item.id === "clockWrap") renderClockDrop();
-        setMenu(item);
-      });
-      if (item.classList.contains("mb-item")) {
-        item.addEventListener("mouseenter", () => {
-          if (openMenu && openMenu.classList.contains("mb-item") && openMenu !== item) setMenu(item);
-        });
-      }
-    });
-
-    /* action delegation */
-    document.addEventListener("click", (e) => {
-      const act = e.target.closest(".mb-action");
-      if (!act) return;
-      setMenu(null);
-      if (act.dataset.app) openApp(act.dataset.app);
-      else handleAction(act.dataset.action);
-    });
-
-    document.addEventListener("pointerdown", (e) => {
-      if (openMenu && !e.target.closest(".has-drop")) setMenu(null);
-    });
-
-    syncMenuBar();
-  }
-
-  function setMenu(item) {
-    $$(".has-drop.is-open").forEach((x) => {
-      if (x !== item) {
-        x.classList.remove("is-open");
-        const b = menuTrigger(x);
-        if (b) b.setAttribute("aria-expanded", "false");
-      }
-    });
-    if (item) {
-      syncMenuBar();
-      item.classList.add("is-open");
-      const b = menuTrigger(item);
-      if (b) b.setAttribute("aria-expanded", "true");
-      /* keep the dropdown inside the viewport on narrow screens / right edge */
-      const drop = item.querySelector(":scope > .mb-drop");
-      if (drop && !item.classList.contains("mb-clock-wrap")) {
-        drop.style.left = "";
-        drop.style.right = "";
-        const r = drop.getBoundingClientRect();
-        const vw = window.innerWidth;
-        let shift = 0;
-        if (r.right > vw - 8) shift = vw - 8 - r.right;
-        if (r.left + shift < 8) shift += 8 - (r.left + shift);
-        if (Math.abs(shift) > 0.5) {
-          const ir = item.getBoundingClientRect();
-          drop.style.left = (r.left - ir.left + shift).toFixed(1) + "px";
-        }
-      }
+  function renderStartItem(it) {
+    if (it.sep) return `<div class="tb-sm-sep" role="separator"></div>`;
+    if (it.sub) {
+      return `<div class="tb-sm-row has-sub">
+        <button type="button" class="tb-sm-item" role="menuitem" aria-haspopup="true"><span class="tb-sm-ic">${startIcon(it)}</span><span class="tb-sm-lbl">${startLabel(it.label, it.key)}</span><span class="tb-sm-arrow" aria-hidden="true">▸</span></button>
+        <div class="tb-sm-sub" role="menu">${it.sub.map((c) => `<button type="button" class="tb-sm-item" role="menuitem"${c.app ? ` data-app="${c.app}"` : ""}><span class="tb-sm-ic">${startIcon(c)}</span><span class="tb-sm-lbl">${esc(c.label)}</span></button>`).join("")}</div>
+      </div>`;
     }
-    openMenu = item;
+    if (it.shut) {
+      return `<button type="button" class="tb-sm-item" role="menuitem" data-shut="1"><span class="tb-sm-ic">${startIcon(it)}</span><span class="tb-sm-lbl">${startLabel(it.label, it.key)}</span></button>`;
+    }
+    const attr = it.app ? ` data-app="${it.app}"` : ` data-action="${it.action}"`;
+    return `<button type="button" class="tb-sm-item" role="menuitem"${attr}><span class="tb-sm-ic">${startIcon(it)}</span><span class="tb-sm-lbl">${startLabel(it.label, it.key)}</span></button>`;
   }
+
+  function setStart(open) {
+    startOpen = !!open;
+    const btn = $("#startBtn"), menu = $("#startMenu");
+    if (!btn || !menu) return;
+    menu.hidden = !startOpen;
+    btn.setAttribute("aria-expanded", startOpen ? "true" : "false");
+    btn.classList.toggle("is-open", startOpen);
+    if (!startOpen) $$(".tb-sm-row.is-open", menu).forEach((r) => r.classList.remove("is-open"));
+  }
+
+  function renderTaskbar() {
+    const host = $("#taskbarTasks");
+    if (!host) return;
+    const open = Object.keys(APPS).filter((id) => state.apps[id] && state.apps[id].status !== "closed");
+    host.innerHTML = open.map((id) => {
+      const app = state.apps[id];
+      const def = APPS[id];
+      const active = app.status === "open" && state.focused === id;
+      const ico = def.bsod ? `<span class="tb-ico-bsod" aria-hidden="true">0</span>` : `<img src="${esc(def.icon || "")}" alt="" aria-hidden="true">`;
+      return `<button type="button" class="tb-task${active ? " is-active" : ""}${app.status === "minimized" ? " is-min" : ""}" data-app="${id}" aria-pressed="${active ? "true" : "false"}" title="${esc(def.title)}">
+        <span class="tb-task-ic" aria-hidden="true">${ico}</span><span class="tb-task-txt">${esc(def.title)}</span></button>`;
+    }).join("");
+  }
+
+  function initTaskbar() {
+    const items = $("#startItems");
+    const startBtn = $("#startBtn");
+    const tasks = $("#taskbarTasks");
+    if (!items || !startBtn || !tasks) return;
+    items.innerHTML = START_ITEMS.map(renderStartItem).join("");
+    startBtn.addEventListener("click", (e) => { e.stopPropagation(); setStart(!startOpen); Sound.chime("tick"); });
+    items.addEventListener("click", (e) => {
+      const btn = e.target.closest(".tb-sm-item");
+      if (!btn || btn.classList.contains("has-sub-item")) return;
+      if (btn.parentElement.classList.contains("has-sub") && btn.getAttribute("aria-haspopup") === "true") return;
+      if (btn.dataset.shut) { setStart(false); toast("It is now safe to turn off your computer."); return; }
+      if (!btn.dataset.app && !btn.dataset.action) return;
+      setStart(false);
+      Sound.chime("tick");
+      if (btn.dataset.app) openApp(btn.dataset.app);
+      else if (btn.dataset.action) handleAction(btn.dataset.action);
+    });
+    $$(".tb-sm-row.has-sub", items).forEach((row) => {
+      const trigger = row.querySelector(":scope > .tb-sm-item");
+      row.addEventListener("mouseenter", () => row.classList.add("is-open"));
+      row.addEventListener("mouseleave", () => row.classList.remove("is-open"));
+      trigger.addEventListener("click", (e) => { e.stopPropagation(); row.classList.toggle("is-open"); });
+    });
+    tasks.addEventListener("click", (e) => {
+      const b = e.target.closest(".tb-task");
+      if (!b) return;
+      const id = b.dataset.app;
+      const app = state.apps[id];
+      if (!app) return;
+      if (app.status === "minimized") { restoreApp(id); return; }
+      if (state.focused === id) { minimizeApp(id); return; }
+      focusWindow(app.el);
+      Sound.chime("tick");
+    });
+    renderTaskbar();
+  }
+
+  /* the Win2K taskbar replaces the old menu bar; kept as a no-op hook for callers */
+  function syncMenuBar() {}
+
+  /* per-window File / Edit / View / Help strip */
+  const WIN_MENUS = {
+    File: (id) => [
+      ...(id === "tetris" ? [{ label: "New Game", action: "tetrisNew", key: "R" }] : []),
+      { label: "Close", action: "close", key: "Ctrl+W" }
+    ],
+    Edit: () => [
+      { label: "Copy", action: "copy", key: "Ctrl+C" },
+      { label: "Reset Desktop Layout", action: "reset" }
+    ],
+    View: (id) => [
+      { label: "Zoom Window", action: "zoom" },
+      ...(id === "work" ? [{ label: "Toggle Grid / List", action: "toggleView" }] : []),
+      ...(id === "tetris" ? [{ label: "Pause / Resume", action: "tetrisPause", key: "P" }] : [])
+    ],
+    Help: () => [
+      { label: "About eunbino.archive", app: "about" }
+    ]
+  };
 
   function handleAction(action) {
     switch (action) {
@@ -224,6 +217,15 @@
       case "phosphor":
         togglePhosphor();
         break;
+      case "tetrisNew":
+        tetrisNewGame();
+        break;
+      case "tetrisPause":
+        tetrisTogglePause();
+        break;
+      case "copy":
+        toast("nothing selected to copy");
+        break;
       case "toggleView":
         toggleWorkView();
         break;
@@ -238,30 +240,18 @@
     }
   }
 
-  /* ── Clock (KST) ───────────────────────────────────────────── */
-  function renderClockDrop() {
-    const drop = $("#clockDrop");
-    const now = new Date();
-    drop.innerHTML = `
-      <div class="clock-card">
-        <div class="clock-big">${esc(now.toLocaleTimeString("en-US", { timeZone: "Asia/Seoul", hour: "numeric", minute: "2-digit", second: "2-digit" }))}</div>
-        <div class="clock-date">${esc(now.toLocaleDateString("en-US", { timeZone: "Asia/Seoul", weekday: "long", year: "numeric", month: "long", day: "numeric" }))}</div>
-        <div class="clock-zone"><span class="tz-dot"></span>KST · Asia/Seoul · UTC+9</div>
-      </div>`;
-  }
+  /* ── Tray clock (KST) ──────────────────────────────────────── */
   function menuClockText(d) {
     const tz = { timeZone: "Asia/Seoul" };
-    const day = d.toLocaleDateString("en-US", Object.assign({ weekday: "short" }, tz));
     const hm = d.toLocaleTimeString("en-US", Object.assign({ hour: "numeric", minute: "2-digit" }, tz));
-    return (day + " " + hm).replace(/\u202F/g, " ");
+    return hm.replace(/\u202F/g, " ");
   }
   function tickClock() {
     const now = new Date();
-    $("#clockBtn").textContent = menuClockText(now);
-    const drop = $("#clockDrop");
-    if (drop && drop.querySelector(".clock-big")) {
-      drop.querySelector(".clock-big").textContent = now.toLocaleTimeString("en-US", { timeZone: "Asia/Seoul", hour: "numeric", minute: "2-digit", second: "2-digit" });
-      drop.querySelector(".clock-date").textContent = now.toLocaleDateString("en-US", { timeZone: "Asia/Seoul", weekday: "long", year: "numeric", month: "long", day: "numeric" });
+    const el = $("#tbClock");
+    if (el) {
+      el.textContent = menuClockText(now);
+      el.title = now.toLocaleDateString("en-US", { timeZone: "Asia/Seoul", weekday: "long", year: "numeric", month: "long", day: "numeric" }) + " · KST";
     }
   }
 
@@ -270,10 +260,11 @@
     state.soundOn = typeof force === "boolean" ? force : !state.soundOn;
     Sound.setUiSound(state.soundOn);
     const b = $("#soundToggle");
-    b.classList.toggle("is-on", state.soundOn);
-    b.setAttribute("aria-pressed", state.soundOn ? "true" : "false");
-    b.title = state.soundOn ? "Sound on" : "Sound off";
-    syncMenuBar();
+    if (b) {
+      b.classList.toggle("is-on", state.soundOn);
+      b.setAttribute("aria-pressed", state.soundOn ? "true" : "false");
+      b.title = state.soundOn ? "Sound on" : "Sound off";
+    }
     toast(state.soundOn ? "sound on" : "sound off");
   }
 
@@ -544,23 +535,23 @@
      WINDOW SYSTEM
      ══════════════════════════════════════════════════════════════ */
   const APPS = {
-    about:   { title: "About",   width: 448, height: 252, anchor: "br",     build: buildAbout },
-    work:    { title: "Work",    width: 792, height: 548, anchor: "center", build: buildWork },
-    archive: { title: "Archive", width: 792, height: 576, anchor: "center", build: buildArchive },
-    cd:      { title: "CD 01",   width: 452, height: 648, anchor: "center", build: buildCD },
-    info:    { title: "Info",    width: 480, height: 464, anchor: "center", build: buildInfo },
-    contact: { title: "Contact", width: 436, height: 284, anchor: "center", build: buildContact },
-    lab:     { title: "Lab",     width: 496, height: 566, anchor: "center", build: buildLab },
-    gallery: { title: "Gallery", width: 524, height: 604, anchor: "center", build: buildViewer },
-    orb:     { title: "orb",     width: 524, height: 604, anchor: "center", build: buildViewer },
-    crt01:   { title: "CRT 01",  width: 524, height: 604, anchor: "center", build: buildViewer },
-    sky:     { title: "SKY",     width: 524, height: 604, anchor: "center", build: buildViewer },
-    call:    { title: "CALL",    width: 524, height: 604, anchor: "center", build: buildViewer },
-    unknown: { title: "???",     width: 524, height: 604, anchor: "center", build: buildViewer }
+    about:   { title: "About",   icon: "assets/icons/info.png",    width: 448, height: 252, anchor: "br",     build: buildAbout },
+    work:    { title: "Work",    icon: "assets/icons/work.png",    width: 792, height: 548, anchor: "center", build: buildWork },
+    archive: { title: "Archive", icon: "assets/icons/archive.png", width: 792, height: 576, anchor: "center", build: buildArchive },
+    cd:      { title: "CD 01",   icon: "assets/icons/cd.png",      width: 472, height: 512, anchor: "center", build: buildCD },
+    info:    { title: "Info",    icon: "assets/icons/info.png",    width: 480, height: 464, anchor: "center", build: buildInfo },
+    contact: { title: "Contact", icon: "assets/icons/at.png",      width: 436, height: 300, anchor: "center", build: buildContact },
+    lab:     { title: "Lab",     icon: "assets/icons/lab.png",     width: 496, height: 496, anchor: "center", build: buildLab },
+    tetris:  { title: "BSOD_TETRIS.EXE", bsod: true, width: 404, height: 742, anchor: "center", build: buildTetris },
+    gallery: { title: "Gallery", icon: "assets/icons/crt01.png",   width: 524, height: 604, anchor: "center", build: buildViewer },
+    orb:     { title: "orb",     icon: "assets/icons/orb.png",     width: 524, height: 604, anchor: "center", build: buildViewer },
+    crt01:   { title: "CRT 01",  icon: "assets/icons/crt01.png",   width: 524, height: 604, anchor: "center", build: buildViewer },
+    call:    { title: "CALL",    icon: "assets/icons/call.png",    width: 524, height: 604, anchor: "center", build: buildViewer },
+    unknown: { title: "???",     icon: "assets/icons/unknown.png", width: 524, height: 604, anchor: "center", build: buildViewer }
   };
 
-  /* viewer windows — each opens the 8-signal gallery at its own slide */
-  const VIEWER_START = { gallery: 0, crt01: 0, orb: 1, sky: 2, call: 4, unknown: 3 };
+  /* viewer windows — each opens the 6-signal gallery at its own slide */
+  const VIEWER_START = { gallery: 0, crt01: 0, orb: 1, call: 4, unknown: 3 };
 
   const DOCK_APPS = [
     { id: "work",    label: "Work",    icon: "assets/icons/work.png" },
@@ -582,20 +573,26 @@
     el.setAttribute("aria-label", def.title + " window");
     el.innerHTML = `
       <header class="win-bar">
+        <span class="win-ico" aria-hidden="true">${def.bsod ? `<span class="win-ico-bsod">0</span>` : `<img src="${esc(def.icon || "")}" alt="">`}</span>
+        <div class="win-title">${esc(def.title)}</div>
         <div class="traffic">
-          <button type="button" class="tl tl-close" data-win="close" aria-label="Close ${esc(def.title)}">
-            <svg viewBox="0 0 10 10" width="8" height="8" aria-hidden="true"><path d="M2 2l6 6M8 2L2 8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-          </button>
           <button type="button" class="tl tl-min" data-win="min" aria-label="Minimize ${esc(def.title)}">
-            <svg viewBox="0 0 10 10" width="8" height="8" aria-hidden="true"><path d="M2 5h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <svg viewBox="0 0 10 10" width="8" height="8" aria-hidden="true"><path d="M2 7.5h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="square"/></svg>
           </button>
           <button type="button" class="tl tl-max" data-win="max" aria-label="Zoom ${esc(def.title)}">
-            <svg viewBox="0 0 10 10" width="8" height="8" aria-hidden="true"><path d="M2.3 2.3h5.4v5.4H2.3z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+            <svg viewBox="0 0 10 10" width="8" height="8" aria-hidden="true"><rect x="1.6" y="2" width="6.8" height="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M1.6 3.6h6.8" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+          </button>
+          <button type="button" class="tl tl-close" data-win="close" aria-label="Close ${esc(def.title)}">
+            <svg viewBox="0 0 10 10" width="8" height="8" aria-hidden="true"><path d="M2 2l6 6M8 2L2 8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="square"/></svg>
           </button>
         </div>
-        <div class="win-title">${esc(def.title)}</div>
-        <div class="win-bar-right" aria-hidden="true"><span></span><span></span><span></span></div>
       </header>
+      <div class="win-menu" role="menubar" aria-label="${esc(def.title)} menu">
+        <button type="button" class="wm-btn" role="menuitem" data-wm="File">File</button>
+        <button type="button" class="wm-btn" role="menuitem" data-wm="Edit">Edit</button>
+        <button type="button" class="wm-btn" role="menuitem" data-wm="View">View</button>
+        <button type="button" class="wm-btn" role="menuitem" data-wm="Help">Help</button>
+      </div>
       <div class="win-body">${def.build(id)}</div>`;
     $("#windowsLayer").appendChild(el);
     attachWindowEvents(el, id);
@@ -617,6 +614,43 @@
         else if (kind === "max") toggleMax(el);
       });
     });
+
+    /* File / Edit / View / Help strip: click opens a small Win2K dropdown */
+    const wm = el.querySelector(".win-menu");
+    if (wm) {
+      wm.addEventListener("click", (e) => {
+        const b = e.target.closest(".wm-btn");
+        if (!b) return;
+        e.stopPropagation();
+        const name = b.dataset.wm;
+        const prev = wm.querySelector(".wm-drop");
+        if (prev && prev.dataset.for === name) { prev.remove(); return; }
+        if (prev) prev.remove();
+        wm.querySelectorAll(".wm-btn.is-open").forEach((x) => x.classList.remove("is-open"));
+        b.classList.add("is-open");
+        const list = (WIN_MENUS[name] ? WIN_MENUS[name](id) : []);
+        const drop = document.createElement("div");
+        drop.className = "wm-drop";
+        drop.dataset.for = name;
+        drop.innerHTML = list.map((it) => `<button type="button" class="wm-item"${it.app ? ` data-app="${it.app}"` : ` data-action="${it.action}"`}><span>${esc(it.label)}</span>${it.key ? `<kbd>${esc(it.key)}</kbd>` : ""}</button>`).join("");
+        b.parentNode.appendChild(drop);
+        drop.style.left = b.offsetLeft + "px";
+        drop.addEventListener("click", (ev) => {
+          const ib = ev.target.closest(".wm-item");
+          if (!ib) return;
+          ev.stopPropagation();
+          drop.remove();
+          b.classList.remove("is-open");
+          Sound.chime("tick");
+          if (ib.dataset.app) openApp(ib.dataset.app);
+          else handleAction(ib.dataset.action);
+        });
+      });
+      wm.addEventListener("mouseleave", () => {
+        const d = wm.querySelector(".wm-drop");
+        if (d) { d.remove(); wm.querySelectorAll(".wm-btn.is-open").forEach((x) => x.classList.remove("is-open")); }
+      });
+    }
 
     /* drag by the title bar */
     const bar = el.querySelector(".win-bar");
@@ -683,6 +717,7 @@
     state.zTop += 1;
     el.style.zIndex = String(state.zTop);
     state.focused = id;
+    if (id !== "tetris") tetrisPause(true);
     $$(".window.is-focused").forEach((w) => { if (w !== el) w.classList.remove("is-focused"); });
     el.classList.add("is-focused");
     syncMenuBar();
@@ -729,6 +764,7 @@
   function closeApp(id) {
     const app = state.apps[id];
     if (!app || app.status === "closed") return;
+    if (id === "tetris") tetrisHalt();
     app.status = "closed";
     const el = app.el;
     el.classList.remove("is-focused", "is-minimized", "is-entering");
@@ -752,6 +788,7 @@
   function minimizeApp(id) {
     const app = state.apps[id];
     if (!app || app.status !== "open") return;
+    if (id === "tetris") tetrisPause(true);
     app.status = "minimized";
     const el = app.el;
     el.classList.remove("is-focused");
@@ -842,6 +879,7 @@
       item.classList.toggle("is-focused", !!(open && state.focused === id));
       item.setAttribute("aria-pressed", open || min ? "true" : "false");
     });
+    renderTaskbar();
   }
 
   /* ══════════════════════════════════════════════════════════════
@@ -866,6 +904,7 @@
           <p class="about-tip">${esc(s.aboutTip)}</p>
         </div>
       </div>
+      <div class="win-status"><span class="ws-cell ws-grow">eunbino.archive — README.txt</span><span class="ws-cell">Ln 1, Col 1</span></div>
     </div>`;
   }
 
@@ -879,6 +918,14 @@
 
   function miniPreview(p, w) {
     if (!p) return "";
+    if (p.type === "tetris") {
+      return `<div class="pv pv-tetris">
+        <span class="pvt-stop">*** STOP: 0x000000F4</span>
+        <span class="pvt-row"><b>101101</b><b>011011</b><b>100110</b></span>
+        <span class="pvt-row"><b>011011</b><b>110100</b><b>101101</b></span>
+        <span class="pvt-row"><b>100110</b><b>101101</b><b>011010</b></span>
+      </div>`;
+    }
     if (p.type === "web") {
       return `<div class="pv pv-web">
         <div class="pv-left">
@@ -904,7 +951,19 @@
     return `<pre class="pv pv-code">${(p.code || []).map((l) => `<span>${codeLine(l) || "&nbsp;"}</span>`).join("")}</pre>`;
   }
 
+  /* pinned tetris.exe entry — first card in Work, not part of DATA.works */
+  const WORK_PINNED = {
+    run: "tetris",
+    title: "tetris.exe",
+    year: "2000",
+    blurb: "BSOD binary tetris — white 0/1 blocks on a blue screen. Keyboard and touch.",
+    tags: ["JS", "Canvas"],
+    accent: "#0000FF",
+    preview: { type: "tetris", url: "C:\\WINNT\\BSOD_TETRIS.EXE" }
+  };
+
   function workLinks(w) {
+    if (w.run) return `<button type="button" class="work-link work-run" data-run="${esc(w.run)}">▶ Run</button>`;
     const l = w.links || {};
     let out = "";
     if (l.live) out += `<a class="work-link" href="${esc(l.live)}" target="_blank" rel="noopener">Live ↗</a>`;
@@ -913,7 +972,7 @@
   }
 
   function workCard(w) {
-    return `<article class="work-card" style="--acc:${esc(w.accent || "#3b7ddd")}">
+    return `<article class="work-card${w.run ? " is-run" : ""}" style="--acc:${esc(w.accent || "#3b7ddd")}"${w.run ? ` data-run="${esc(w.run)}" role="button" tabindex="0"` : ""}>
       <div class="work-thumb">
         <div class="mini-win">
           <div class="mini-bar"><i></i><i></i><i></i><span>${esc((w.preview && w.preview.url) || "")}</span></div>
@@ -932,7 +991,7 @@
   }
 
   function workRow(w, i) {
-    return `<div class="work-row" style="--acc:${esc(w.accent || "#3b7ddd")}">
+    return `<div class="work-row${w.run ? " is-run" : ""}" style="--acc:${esc(w.accent || "#3b7ddd")}"${w.run ? ` data-run="${esc(w.run)}" role="button" tabindex="0"` : ""}>
       <span class="wr-idx">${pad2(i + 1)}</span>
       <div class="wr-main">
         <div class="wr-top"><h3>${esc(w.title)}</h3><span class="work-year">${esc(w.year || "")}</span></div>
@@ -946,7 +1005,7 @@
   }
 
   function buildWork() {
-    const works = DATA.works;
+    const works = [WORK_PINNED].concat(DATA.works);
     return `
     <div class="win-app work-app">
       <div class="app-toolbar">
@@ -954,12 +1013,13 @@
           <button type="button" class="seg-btn" data-workview="grid" role="tab" aria-selected="true">Grid</button>
           <button type="button" class="seg-btn" data-workview="list" role="tab" aria-selected="false">List</button>
         </div>
-        <span class="toolbar-meta">${works.length} items · public repositories</span>
+        <span class="toolbar-meta">${works.length} items · double-click opens</span>
       </div>
       <div class="pad work-scroll">
         <div class="work-grid" data-panel="grid">${works.map(workCard).join("")}</div>
         <div class="work-list" data-panel="list" hidden>${works.map(workRow).join("")}</div>
       </div>
+      <div class="win-status"><span class="ws-cell ws-grow">${works.length} objects</span><span class="ws-cell">${DATA.works.length} repositories</span><span class="ws-cell">1 executable</span></div>
     </div>`;
   }
 
@@ -981,6 +1041,24 @@
     btns.forEach((b) => b.addEventListener("click", () => { apply(b.dataset.workview); Sound.chime("tick"); }));
     el._applyWorkView = apply;
     apply(state.workView);
+    /* tetris.exe: one click runs it (works in both grid and list view) */
+    [grid, list].forEach((panel) => {
+      panel.addEventListener("click", (e) => {
+        const run = e.target.closest("[data-run]");
+        if (!run) return;
+        e.preventDefault();
+        Sound.chime("open");
+        openApp(run.dataset.run);
+      });
+      panel.addEventListener("dblclick", (e) => { if (e.target.closest("[data-run]")) e.preventDefault(); });
+      panel.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        const run = e.target.closest("[data-run]");
+        if (!run) return;
+        e.preventDefault();
+        openApp(run.dataset.run);
+      });
+    });
   }
 
   function toggleWorkView() {
@@ -1028,6 +1106,7 @@
       <div class="pad work-scroll">
         <div class="arch-grid">${items}</div>
       </div>
+      <div class="win-status"><span class="ws-cell ws-grow">${DATA.archive.length} files</span><span class="ws-cell">${(DATA.gallery || []).length} signals</span><span class="ws-cell">contact sheet</span></div>
     </div>`;
   }
 
@@ -1115,37 +1194,102 @@
   const cdFallbackProv = (t) => (t.appleId ? "apple" : (t.spotifyId ? "spotify" : "youtube"));
   const cdProviderFor = (t) => cdProv[t.id] || "youtube";
 
+  function cdArtist(t) { const s = String(t.title || ""); const i = s.indexOf(" — "); return i >= 0 ? s.slice(0, i) : s; }
+  function cdTrackName(t) { const s = String(t.title || ""); const i = s.indexOf(" — "); return i >= 0 ? s.slice(i + 3) : s; }
+  function cdDuration(t) {
+    const m = /(\d+):(\d{2})\s*$/.exec(t.sub || "");
+    return m ? parseInt(m[1], 10) * 60 + parseInt(m[2], 10) : 0;
+  }
+  function fmtCdTime(sec) {
+    sec = Math.max(0, Math.floor(sec || 0));
+    return Math.floor(sec / 60) + ":" + pad2(sec % 60);
+  }
+  let cdVolume = 80;
+  let cdTick = null;
+
+  function cdYtNum(fn) {
+    try {
+      if (!cdYt.player || !cdYt.ready || typeof cdYt.player[fn] !== "function") return null;
+      const v = cdYt.player[fn]();
+      return typeof v === "number" && isFinite(v) ? v : null;
+    } catch (e) { return null; }
+  }
+
+  function cdSetVolume(el, v) {
+    cdVolume = clamp(Math.round(v), 0, 100);
+    try { if (cdYt.player && cdYt.ready) cdYt.player.setVolume(cdVolume); } catch (e) {}
+    const fill = el && el.querySelector("#cdVolFill");
+    if (fill) fill.style.height = cdVolume + "%";
+    const g = el && el.querySelector(".cd-vol-gauge");
+    if (g) g.setAttribute("aria-valuenow", String(cdVolume));
+  }
+
   function buildCD() {
     const t0 = DATA.tracks[0];
+    const SVG_STOP = `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="6" y="6" width="12" height="12" fill="currentColor"/></svg>`;
     return `
     <div class="win-app cd-app">
-      <div class="pad cd-scroll">
+      <div class="pad cd-pad">
         <div class="cd is-stream" id="cdRoot">
-          <div class="cd-stage">
-            <span class="cd-halo" aria-hidden="true"></span>
-            <div class="cd-disc" aria-hidden="true"><span class="cd-sheen"></span></div>
-          </div>
-          <div class="cd-now">
-            <span class="cd-now-tag" id="cdNowTag">now playing</span>
-            <span class="cd-now-title" id="cdNowTitle">${esc(t0.title)}</span>
-            <span class="cd-now-sub" id="cdNowSub">${esc(t0.sub || "")}</span>
-          </div>
-          <div class="cd-embed" id="cdEmbed">
-            <div class="cd-embed-top">
+          <div class="cd-top">
+            <div class="cd-left">
+              <div class="cd-sleeve">
+                <div class="cd-embed" id="cdEmbed">
+                  <div class="cd-embed-frame"><div class="cd-embed-host" id="cdEmbedHost"></div></div>
+                </div>
+                <div class="cd-art" aria-hidden="true">
+                  <span class="cd-disc"><span class="cd-sheen"></span></span>
+                  <span class="cd-art-cap">CD 01</span>
+                </div>
+              </div>
+            </div>
+            <div class="cd-right">
+              <div class="cd-field">
+                <label class="cd-flabel" for="cdArtistSel">Artist:</label>
+                <div class="cd-select">
+                  <select id="cdArtistSel" aria-label="Artist">${DATA.tracks.map((t, i) => `<option value="${i}">${esc(cdArtist(t).toUpperCase())}</option>`).join("")}</select>
+                  <span class="cd-mark" aria-hidden="true">‹D›</span>
+                  <span class="cd-arrow" aria-hidden="true">▾</span>
+                </div>
+              </div>
+              <div class="cd-field">
+                <label class="cd-flabel" for="cdTrackSel">Track:</label>
+                <div class="cd-select">
+                  <select id="cdTrackSel" aria-label="Track">${DATA.tracks.map((t, i) => `<option value="${i}">${esc(cdTrackName(t).toUpperCase())}</option>`).join("")}</select>
+                  <span class="cd-mark" aria-hidden="true">‹D›</span>
+                  <span class="cd-arrow" aria-hidden="true">▾</span>
+                </div>
+              </div>
+              <div class="cd-vol-row">
+                <span class="cd-mini-disc" aria-hidden="true"></span>
+                <button type="button" class="cd-vol-btn" id="cdVolUp" aria-label="Volume up">+</button>
+                <button type="button" class="cd-vol-btn" id="cdVolDown" aria-label="Volume down">-</button>
+                <span class="cd-vol-gauge" role="meter" aria-label="Volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="80"><i id="cdVolFill" style="height:80%"></i></span>
+              </div>
               <span class="cd-embed-tag" id="cdEmbedTag">YOUTUBE · OFFICIAL EMBED</span>
-              <div class="cd-embed-switch" id="cdProvSwitch" role="tablist" aria-label="Embed source"></div>
-            </div>
-            <div class="cd-embed-frame"><div class="cd-embed-host" id="cdEmbedHost"></div></div>
-            <div class="cd-embed-foot">
-              <span class="cd-embed-note" id="cdEmbedNote">official embeds only — nothing hosted here.</span>
-              <span class="cd-embed-links" id="cdEmbedLinks"></span>
             </div>
           </div>
+
+          <div class="cd-seek-row">
+            <span class="cd-time" id="cdTimeCur">0:00</span>
+            <input type="range" class="cd-seek" id="cdSeek" min="0" max="${Math.max(1, cdDuration(t0))}" value="0" step="1" aria-label="Seek">
+            <span class="cd-time" id="cdTimeDur">${fmtCdTime(cdDuration(t0))}</span>
+          </div>
+
           <div class="cd-controls" id="cdControls">
             <button type="button" class="cd-btn" id="cdPrev" aria-label="Previous track">${SVG_PREV}</button>
-            <button type="button" class="cd-btn cd-play" id="cdPlay" aria-label="Play">${SVG_PLAY}${SVG_PAUSE}</button>
             <button type="button" class="cd-btn" id="cdNext" aria-label="Next track">${SVG_NEXT}</button>
+            <button type="button" class="cd-btn cd-play" id="cdPlay" aria-label="Play">${SVG_PLAY}${SVG_PAUSE}</button>
+            <button type="button" class="cd-btn" id="cdStop" aria-label="Stop">${SVG_STOP}</button>
+            <button type="button" class="cd-btn cd-art-btn" id="cdArtToggle" aria-label="Show the CD art" aria-pressed="false" title="CD art / player">●</button>
           </div>
+
+          <div class="cd-embed-meta">
+            <div class="cd-embed-switch" id="cdProvSwitch" role="tablist" aria-label="Embed source"></div>
+            <span class="cd-embed-note" id="cdEmbedNote">official embeds only — nothing hosted here.</span>
+            <span class="cd-embed-links" id="cdEmbedLinks"></span>
+          </div>
+
           <ol class="cd-tracks" id="cdTracks">
             ${DATA.tracks.map((t, i) => `
               <li><button type="button" class="cd-track${i === 0 ? " is-active" : ""}" data-track="${i}">
@@ -1157,6 +1301,7 @@
           <p class="cd-note" id="cdNote">official YouTube embeds · Apple Music / Spotify fallback · no audio files hosted</p>
         </div>
       </div>
+      <div class="win-status"><span class="ws-cell ws-grow">CD 01 — CD Player</span><span class="ws-cell" id="cdStatus">track 01 / 04</span></div>
     </div>`;
   }
 
@@ -1252,6 +1397,7 @@
             onReady: () => {
               if (host.dataset.key !== key) return;
               cdYt.ready = true;
+              try { cdYt.player.setVolume(cdVolume); } catch (e) {}
               if (cdYt.pendingPlay) { cdYt.pendingPlay = false; try { cdYt.player.playVideo(); } catch (e) {} }
               updateCDUI(el);
             },
@@ -1304,10 +1450,23 @@
     }
     const playBtn = el.querySelector("#cdPlay");
     if (playBtn) playBtn.setAttribute("aria-label", (prov === "youtube" && cdYt.playing) ? "Pause" : "Play");
-    const t1 = el.querySelector("#cdNowTitle");
-    if (t1) t1.textContent = t.title;
-    const t2 = el.querySelector("#cdNowSub");
-    if (t2) t2.textContent = t.sub || "";
+    const aSel = el.querySelector("#cdArtistSel"), tSel = el.querySelector("#cdTrackSel");
+    if (aSel) aSel.value = String(cdSel);
+    if (tSel) tSel.value = String(cdSel);
+    const durLive = cdYtNum("getDuration");
+    const dur = durLive && durLive > 0 ? durLive : cdDuration(t);
+    const durEl = el.querySelector("#cdTimeDur");
+    if (durEl) durEl.textContent = fmtCdTime(dur);
+    const seek = el.querySelector("#cdSeek");
+    if (seek && seek.dataset.drag !== "1") {
+      const cur = cdYtNum("getCurrentTime") || 0;
+      seek.max = String(Math.max(1, Math.round(dur)));
+      seek.value = String(Math.min(Math.round(cur), parseInt(seek.max, 10) || 1));
+      const curEl = el.querySelector("#cdTimeCur");
+      if (curEl) curEl.textContent = fmtCdTime(cur);
+    }
+    const st = el.querySelector("#cdStatus");
+    if (st) st.textContent = "track " + pad2(cdSel + 1) + " / " + pad2(DATA.tracks.length) + " · " + prov;
     el.querySelectorAll(".cd-track").forEach((b, i) => b.classList.toggle("is-active", i === cdSel));
   }
 
@@ -1336,6 +1495,43 @@
       el.querySelector("#cdPlay").addEventListener("click", () => cdPlayPause(el));
       el.querySelector("#cdPrev").addEventListener("click", () => selectCDTrack(el, cdSel - 1, true));
       el.querySelector("#cdNext").addEventListener("click", () => selectCDTrack(el, cdSel + 1, true));
+      const onSel = (e) => {
+        const i = parseInt(e.target.value, 10) || 0;
+        if (i !== cdSel) selectCDTrack(el, i, true);
+        else updateCDUI(el);
+      };
+      el.querySelector("#cdArtistSel").addEventListener("change", onSel);
+      el.querySelector("#cdTrackSel").addEventListener("change", onSel);
+      el.querySelector("#cdStop").addEventListener("click", () => {
+        try { if (cdYt.player && cdYt.ready) { cdYt.player.pauseVideo(); cdYt.player.seekTo(0, true); } } catch (e) {}
+        Sound.chime("tick");
+        updateCDUI(el);
+      });
+      el.querySelector("#cdArtToggle").addEventListener("click", () => {
+        const root = el.querySelector("#cdRoot");
+        const on = root.classList.toggle("show-art");
+        const b = el.querySelector("#cdArtToggle");
+        b.classList.toggle("is-on", on);
+        b.setAttribute("aria-pressed", on ? "true" : "false");
+        Sound.chime("tick");
+      });
+      el.querySelector("#cdVolUp").addEventListener("click", () => { cdSetVolume(el, cdVolume + 10); Sound.chime("tick"); });
+      el.querySelector("#cdVolDown").addEventListener("click", () => { cdSetVolume(el, cdVolume - 10); Sound.chime("tick"); });
+      const seek = el.querySelector("#cdSeek");
+      seek.addEventListener("input", () => {
+        seek.dataset.drag = "1";
+        const curEl = el.querySelector("#cdTimeCur");
+        if (curEl) curEl.textContent = fmtCdTime(parseInt(seek.value, 10));
+      });
+      const commit = () => {
+        if (seek.dataset.drag !== "1") return;
+        delete seek.dataset.drag;
+        const v = parseInt(seek.value, 10);
+        try { if (cdYt.player && cdYt.ready) cdYt.player.seekTo(v, true); } catch (e) {}
+        updateCDUI(el);
+      };
+      seek.addEventListener("change", commit);
+      seek.addEventListener("pointerup", commit);
       el.querySelectorAll(".cd-track").forEach((b) => {
         b.addEventListener("click", () => {
           const i = parseInt(b.dataset.track, 10);
@@ -1356,8 +1552,14 @@
         Sound.chime("tick");
       });
     }
+    cdSetVolume(el, cdVolume);
     mountStream(el, false);
     updateCDUI(el);
+    if (!cdTick) cdTick = setInterval(() => {
+      const a = state.apps.cd;
+      if (!a || a.status !== "open") return;
+      updateCDUI(a.el);
+    }, 500);
   }
 
   /* ══════════════════════════════════════════════════════════════
@@ -1402,6 +1604,7 @@
           <span class="viewer-note">${esc(list[start] ? list[start].note : "")}</span>
         </div>
       </div>
+      <div class="win-status viewer-status"><span class="ws-cell ws-grow" id="viewerStatus">signal ${pad2(start + 1)} / ${pad2(list.length)} — ${esc(list[start] ? list[start].title : "")}</span><span class="ws-cell">${list[start] && list[start].kind === "gif" ? "loop" : "crt"}</span></div>
     </div>`;
   }
 
@@ -1491,6 +1694,8 @@
     });
     el.querySelector(".viewer-count").textContent = pad2(i + 1) + " / " + pad2(n);
     el.querySelector(".viewer-name").textContent = g.title;
+    const vst = el.querySelector("#viewerStatus");
+    if (vst) vst.textContent = "signal " + pad2(i + 1) + " / " + pad2(n) + " — " + (g.title || "");
     el.querySelector(".viewer-note").textContent = g.note || "";
     const idxEl = el.querySelector(".v-osd-idx");
     if (idxEl) idxEl.textContent = pad2(i + 1);
@@ -1569,6 +1774,7 @@
           </ul>
         </div>
       </div>
+      <div class="win-status"><span class="ws-cell ws-grow">eunbino.archive — system info</span><span class="ws-cell">${info.specs.length} rows</span></div>
     </div>`;
   }
   function initInfo(el) {
@@ -1607,6 +1813,7 @@
         </div>
         <p class="contact-note">${esc(c.note)}</p>
       </div>
+      <div class="win-status"><span class="ws-cell ws-grow">contact — copy an address</span><span class="ws-cell">3 items</span></div>
     </div>`;
   }
 
@@ -1642,7 +1849,7 @@
     });
   }
 
-  /* ── Lab (CRT controls + bubbles) ──────────────────────────── */
+  /* ── Lab (Win2K control panel: system message, progress, tetris, display) ── */
   function buildLab() {
     const v = state.lab;
     const row = (id, name, min, max, val, unit) => `
@@ -1651,16 +1858,23 @@
         <input type="range" id="${id}" min="${min}" max="${max}" value="${val}">
         <span class="s-val" id="${id}Val">${val}${unit}</span>
       </label>`;
+    const bg = v.bg === "phosphor" ? "phosphor" : "teal";
     return `
     <div class="win-app lab-app">
-      <div class="pad">
-        <div class="lab-head">
-          <h2>lab</h2>
-          <p>applies to the whole desktop. nothing is sent anywhere.</p>
+      <div class="pad lab-pad">
+        <div class="lab-sysmsg">
+          <span class="lab-info-ic" aria-hidden="true">i</span>
+          <div class="lab-sysmsg-t"><b>System Message</b><p>All changes have been saved.</p></div>
         </div>
-        <div class="lab-presets" role="group" aria-label="Display preset">
-          <button type="button" class="lab-preset${v.phosphor ? " is-active" : ""}" data-preset="phosphor"><i class="led-dot" aria-hidden="true"></i>Phosphor CRT</button>
-          <button type="button" class="lab-preset${v.phosphor ? "" : " is-active"}" data-preset="quiet">Quiet</button>
+        <div class="lab-loading">
+          <div class="lab-loading-bar"><span>Loading...</span><em id="labPct">70%</em></div>
+          <div class="lab-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="70"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+        <button type="button" class="aqua-btn lab-launch" id="labTetris">LAUNCH BSOD_TETRIS.EXE</button>
+        <div class="lab-sec-t">Display</div>
+        <div class="lab-presets" role="group" aria-label="Desktop theme">
+          <button type="button" class="lab-preset${bg === "teal" ? " is-active" : ""}" data-bg="teal">Win2K Teal</button>
+          <button type="button" class="lab-preset${bg === "phosphor" ? " is-active" : ""}" data-bg="phosphor">CRT Phosphor</button>
         </div>
         <div class="lab-sliders">
           ${row("labScan", "Scanlines", 0, 100, v.scan, "%")}
@@ -1669,47 +1883,50 @@
           ${row("labContrast", "Contrast", -30, 40, v.contrast, "")}
         </div>
         <div class="lab-actions">
-          <button type="button" class="aqua-btn" id="labBubbles">Bubble Machine</button>
-          <button type="button" class="aqua-btn aqua-btn-alt" id="labReset">Reset CRT</button>
+          <button type="button" class="aqua-btn" id="labBubbles">Bubbles</button>
+          <button type="button" class="aqua-btn" id="labReset">Reset Display</button>
         </div>
         <button type="button" class="lab-feed" id="labFeed" aria-label="Open the signal viewer">
           <span class="lab-feed-thumb"><img src="${esc((DATA.gallery && DATA.gallery[0] && DATA.gallery[0].poster) || "")}" alt="" draggable="false"><i class="lab-feed-rec" aria-hidden="true"></i></span>
-          <span class="lab-feed-txt"><b>signal feed</b><em>${(DATA.gallery || []).length} gif / crt loops · press to open</em></span>
+          <span class="lab-feed-txt"><b>signal feed</b><em>${(DATA.gallery || []).length} signals · press to open</em></span>
           <span class="lab-feed-go" aria-hidden="true">▶</span>
         </button>
-        <div class="lab-preview">
-          <div class="lab-crt">
-            <div class="lab-crt-screen"><img src="assets/wallpaper-crt-phosphor.jpg" alt=""><span class="lab-crt-scan"></span></div>
-            <span class="lab-crt-led"></span>
-          </div>
-          <span class="lab-preview-cap">preview</span>
-        </div>
       </div>
+      <div class="win-status"><span class="ws-cell ws-grow">Lab — CRT display</span><span class="ws-cell">${bg === "phosphor" ? "crt phosphor" : "win2k teal"}</span></div>
     </div>`;
   }
 
   function applyLab(persist) {
     const v = state.lab;
     const root = document.documentElement;
-    const phos = !!v.phosphor;
-    root.style.setProperty("--scan-op", (Math.max(phos ? 34 : 0, v.scan) / 100 * 0.8).toFixed(3));
+    const bg = v.bg === "phosphor" ? "phosphor" : "teal";
+    root.style.setProperty("--scan-op", (Math.max(0, v.scan) / 100 * 0.8).toFixed(3));
     root.style.setProperty("--tint", v.tint + "deg");
     root.style.setProperty("--bloom", (v.bloom / 100).toFixed(3));
     root.style.setProperty("--contrast", String(v.contrast));
-    root.style.setProperty("--phosphor", phos ? "1" : "0");
-    root.dataset.phosphor = phos ? "1" : "0";
+    root.style.setProperty("--phosphor", bg === "phosphor" ? "1" : "0");
+    root.dataset.bg = bg;
+    root.dataset.phosphor = bg === "phosphor" ? "1" : "0";
     syncMenuBar();
     if (persist !== false) lsSet(LS.lab, state.lab);
   }
 
-  function togglePhosphor(force) {
-    state.lab.phosphor = typeof force === "boolean" ? (force ? 1 : 0) : (state.lab.phosphor ? 0 : 1);
+  function setBg(bg) {
+    state.lab.bg = bg === "phosphor" ? "phosphor" : "teal";
     applyLab(true);
     const labEl = state.apps.lab && state.apps.lab.el;
-    if (labEl && labEl._labBound) {
-      $$(".lab-preset", labEl).forEach((b) => b.classList.toggle("is-active", (b.dataset.preset === "phosphor") === !!state.lab.phosphor));
+    if (labEl) {
+      $$(".lab-preset", labEl).forEach((b) => b.classList.toggle("is-active", b.dataset.bg === state.lab.bg));
+      const st = labEl.querySelector(".win-status .ws-cell:last-child");
+      if (st) st.textContent = state.lab.bg === "phosphor" ? "crt phosphor" : "win2k teal";
     }
-    toast(state.lab.phosphor ? "Phosphor CRT · ON" : "Quiet mode · ON");
+    toast(state.lab.bg === "phosphor" ? "desktop · CRT Phosphor" : "desktop · Win2K Teal");
+  }
+
+  function togglePhosphor(force) {
+    const cur = state.lab.bg === "phosphor";
+    const next = typeof force === "boolean" ? (force ? "phosphor" : "teal") : (cur ? "teal" : "phosphor");
+    setBg(next);
   }
 
   function updateLabLabels(el) {
@@ -1729,7 +1946,7 @@
       $("#labTint", el).value = state.lab.tint;
       $("#labBloom", el).value = state.lab.bloom;
       $("#labContrast", el).value = state.lab.contrast;
-      $$(".lab-preset", el).forEach((b) => b.classList.toggle("is-active", (b.dataset.preset === "phosphor") === !!state.lab.phosphor));
+      $$(".lab-preset", el).forEach((b) => b.classList.toggle("is-active", b.dataset.bg === (state.lab.bg === "phosphor" ? "phosphor" : "teal")));
       updateLabLabels(el);
       return;
     }
@@ -1749,22 +1966,23 @@
 
     el.querySelectorAll(".lab-preset").forEach((b) => {
       b.addEventListener("click", () => {
-        togglePhosphor(b.dataset.preset === "phosphor");
+        setBg(b.dataset.bg);
         Sound.chime("tick");
       });
     });
+    el.querySelector("#labTetris").addEventListener("click", () => { Sound.chime("open"); openApp("tetris"); });
     el.querySelector("#labBubbles").addEventListener("click", () => { spawnBubbles(26); Sound.chime("pop"); });
     el.querySelector("#labFeed").addEventListener("click", () => { Sound.chime("open"); openGalleryAt(0); });
     el.querySelector("#labReset").addEventListener("click", () => {
-      state.lab = { scan: 0, tint: 0, bloom: 0, contrast: 0, phosphor: 1 };
+      state.lab = { scan: 0, tint: 0, bloom: 0, contrast: 0, bg: "teal" };
       applyLab(true);
       el.querySelector("#labScan").value = 0;
       el.querySelector("#labTint").value = 0;
       el.querySelector("#labBloom").value = 0;
       el.querySelector("#labContrast").value = 0;
-      $$(".lab-preset", el).forEach((b) => b.classList.toggle("is-active", b.dataset.preset === "phosphor"));
+      $$(".lab-preset", el).forEach((b) => b.classList.toggle("is-active", b.dataset.bg === "teal"));
       updateLabLabels(el);
-      toast("CRT reset");
+      toast("display reset");
     });
     updateLabLabels(el);
   }
@@ -1807,12 +2025,12 @@
   function resetLayout() {
     state.positions = {};
     lsSet(LS.pos, {});
-    state.lab = { scan: 0, tint: 0, bloom: 0, contrast: 0, phosphor: 1 };
+    state.lab = { scan: 0, tint: 0, bloom: 0, contrast: 0, bg: "teal" };
     applyLab(true);
     const labEl = state.apps.lab && state.apps.lab.el;
     if (labEl && labEl._labBound) {
       ["labScan", "labTint", "labBloom", "labContrast"].forEach((id) => { const n = labEl.querySelector("#" + id); if (n) n.value = 0; });
-      $$(".lab-preset", labEl).forEach((b) => b.classList.toggle("is-active", b.dataset.preset === "phosphor"));
+      $$(".lab-preset", labEl).forEach((b) => b.classList.toggle("is-active", b.dataset.bg === "teal"));
       updateLabLabels(labEl);
     }
     closeAllApps();
@@ -1820,6 +2038,514 @@
     Sound.chime("close");
     toast("layout reset");
     if (!isMobile()) setTimeout(() => openApp("about"), 180);
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     BSOD_TETRIS.EXE — binary tetris on a blue screen
+     ══════════════════════════════════════════════════════════════ */
+  const BS_COLS = 10, BS_ROWS = 20, BS_CELL = 30;
+  const BS_SHAPES = {
+    I: [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],
+    O: [[1,1],[1,1]],
+    T: [[0,1,0],[1,1,1],[0,0,0]],
+    S: [[0,1,1],[1,1,0],[0,0,0]],
+    Z: [[1,1,0],[0,1,1],[0,0,0]],
+    J: [[1,0,0],[1,1,1],[0,0,0]],
+    L: [[0,0,1],[1,1,1],[0,0,0]]
+  };
+  const BS_KEYS = ["I", "O", "T", "S", "Z", "J", "L"];
+
+  function bsRotateCW(m) {
+    const n = m.length, out = [];
+    for (let y = 0; y < n; y++) { out.push([]); for (let x = 0; x < n; x++) out[y].push(m[n - 1 - x][y]); }
+    return out;
+  }
+  function bsRotateCCW(m) {
+    const n = m.length, out = [];
+    for (let y = 0; y < n; y++) { out.push([]); for (let x = 0; x < n; x++) out[y].push(m[x][n - 1 - y]); }
+    return out;
+  }
+  function bsEmptyGrid() {
+    const g = [];
+    for (let y = 0; y < BS_ROWS; y++) g.push(new Array(BS_COLS).fill(0));
+    return g;
+  }
+  function bsGlyph(x, y) { return ((x * 7 + y * 13 + 3) % 3 === 0) ? "0" : "1"; }
+
+  const tetris = {
+    el: null, cvs: null, ctx: null, nextCvs: null, nctx: null,
+    veil: null, grid: bsEmptyGrid(), cur: null, nextKey: "T", bag: [],
+    score: 0, lines: 0, level: 1, best: 0,
+    phase: "idle",              /* idle | play | pause | clear | over */
+    dropAcc: 0, lastT: 0, raf: 0, flash: null, autoPaused: false,
+    keyBound: false, padBound: false
+  };
+
+  function bsBest() { try { return parseInt(localStorage.getItem(LS.tetrisBest) || "0", 10) || 0; } catch (e) { return 0; } }
+  function bsSaveBest(v) { try { localStorage.setItem(LS.tetrisBest, String(v)); } catch (e) {} }
+  const bsSnd = (kind) => { if (Sound && typeof Sound.game === "function") Sound.game(kind); };
+
+  function buildTetris() {
+    return `
+    <div class="win-app tetris-app">
+      <div class="bsod" id="bsodRoot">
+        <div class="bsod-rain" aria-hidden="true"></div>
+        <div class="bsod-head">
+          <p class="bsod-stop">*** STOP: 0x000000F4 (TETRIS.EXE)</p>
+          <p class="bsod-sub">A fatal exception 0x0F has occurred at 0028:C0011E36 in VXD TETRIS(01) + 00010E36.</p>
+        </div>
+        <div class="bsod-hud">
+          <div class="bh-cell"><span>SCORE</span><b id="bsScore">000000</b></div>
+          <div class="bh-cell"><span>LINES</span><b id="bsLines">00</b></div>
+          <div class="bh-cell"><span>LEVEL</span><b id="bsLevel">01</b></div>
+          <div class="bh-cell"><span>BEST</span><b id="bsBest">000000</b></div>
+          <div class="bh-next"><span>NEXT</span><canvas id="bsNext" width="76" height="52" aria-label="Next block"></canvas></div>
+        </div>
+        <div class="bsod-stage" id="bsStage">
+          <canvas id="bsBoard" width="300" height="600" aria-label="BSOD tetris board"></canvas>
+          <div class="bsod-veil" id="bsVeil" hidden>
+            <div class="bv-inner">
+              <p class="bv-title" id="bsVeilTitle">A problem has been detected and TETRIS has been shut down ...</p>
+              <p class="bv-line" id="bsVeilLine">*** STOP: 0x000000F4 (TETRIS.EXE)</p>
+              <p class="bv-score" id="bsVeilScore">FINAL SCORE 000000 · BEST 000000</p>
+              <button type="button" class="bv-btn" id="bsRetry">[R] REBOOT / RETRY</button>
+            </div>
+          </div>
+        </div>
+        <div class="bsod-pad" role="group" aria-label="Touch controls">
+          <button type="button" class="bs-btn" data-tk="left" aria-label="Move left">◀</button>
+          <button type="button" class="bs-btn" data-tk="rotate" aria-label="Rotate">↻</button>
+          <button type="button" class="bs-btn" data-tk="right" aria-label="Move right">▶</button>
+          <button type="button" class="bs-btn" data-tk="down" aria-label="Soft drop">▼</button>
+          <button type="button" class="bs-btn bs-btn-drop" data-tk="drop" aria-label="Hard drop">DROP</button>
+          <button type="button" class="bs-btn" data-tk="pause" aria-label="Pause">❚❚</button>
+        </div>
+        <p class="bsod-foot">← → move · ↑ / Z / X rotate · ↓ soft drop · SPACE hard drop · P pause · R restart</p>
+      </div>
+    </div>`;
+  }
+
+  function bsNextFromBag() {
+    if (!tetris.bag.length) {
+      tetris.bag = BS_KEYS.slice();
+      for (let i = tetris.bag.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const t = tetris.bag[i]; tetris.bag[i] = tetris.bag[j]; tetris.bag[j] = t;
+      }
+    }
+    return tetris.bag.pop();
+  }
+
+  function bsCollide(m, px, py) {
+    for (let y = 0; y < m.length; y++) for (let x = 0; x < m[y].length; x++) {
+      if (!m[y][x]) continue;
+      const bx = px + x, by = py + y;
+      if (bx < 0 || bx >= BS_COLS || by >= BS_ROWS) return true;
+      if (by >= 0 && tetris.grid[by][bx]) return true;
+    }
+    return false;
+  }
+
+  function bsUpdateHud() {
+    const el = tetris.el; if (!el) return;
+    const set = (id, v) => { const n = el.querySelector("#" + id); if (n) n.textContent = v; };
+    set("bsScore", String(tetris.score).padStart(6, "0"));
+    set("bsLines", String(tetris.lines).padStart(2, "0"));
+    set("bsLevel", String(tetris.level).padStart(2, "0"));
+    set("bsBest", String(tetris.best).padStart(6, "0"));
+  }
+
+  function bsShowVeil(mode) {
+    const el = tetris.el; if (!el) return;
+    const veil = tetris.veil;
+    if (!veil) return;
+    if (!mode) { veil.hidden = true; el.classList.remove("is-over", "is-paused"); return; }
+    const title = veil.querySelector("#bsVeilTitle");
+    const line = veil.querySelector("#bsVeilLine");
+    const score = veil.querySelector("#bsVeilScore");
+    const btn = veil.querySelector("#bsRetry");
+    if (mode === "over") {
+      el.classList.add("is-over"); el.classList.remove("is-paused");
+      title.textContent = "A problem has been detected and TETRIS has been shut down ...";
+      line.textContent = "*** STOP: 0x000000F4 (TETRIS.EXE)";
+      score.hidden = false;
+      score.textContent = "FINAL SCORE " + String(tetris.score).padStart(6, "0") + " · BEST " + String(tetris.best).padStart(6, "0");
+      btn.hidden = false;
+    } else if (mode === "pause") {
+      el.classList.add("is-paused"); el.classList.remove("is-over");
+      title.textContent = "*** PAUSED — TETRIS.EXE is not responding";
+      line.textContent = "press P (or tap ❚❚) to resume";
+      score.hidden = true;
+      btn.hidden = true;
+    }
+    veil.hidden = false;
+  }
+
+  function bsSpawn() {
+    const key = tetris.nextKey || bsNextFromBag();
+    tetris.nextKey = bsNextFromBag();
+    const m = BS_SHAPES[key].map((r) => r.slice());
+    const x = Math.floor((BS_COLS - m[0].length) / 2);
+    const y = key === "I" ? -1 : 0;
+    tetris.cur = { key, m, x, y };
+    if (bsCollide(m, x, y)) { bsGameOver(); return; }
+    bsDrawNext();
+  }
+
+  function bsNewGame() {
+    if (!tetris.el) return;
+    tetris.grid = bsEmptyGrid();
+    tetris.score = 0; tetris.lines = 0; tetris.level = 1;
+    tetris.bag = []; tetris.nextKey = bsNextFromBag();
+    tetris.flash = null; tetris.dropAcc = 0; tetris.lastT = 0;
+    tetris.phase = "play"; tetris.autoPaused = false;
+    bsShowVeil(null);
+    bsUpdateHud();
+    bsSpawn();
+    bsStartLoop();
+    bsSnd("start");
+  }
+
+  function bsGameOver() {
+    tetris.phase = "over";
+    if (tetris.score > tetris.best) { tetris.best = tetris.score; bsSaveBest(tetris.best); }
+    bsUpdateHud();
+    bsShowVeil("over");
+    bsSnd("over");
+  }
+
+  function bsLock() {
+    const c = tetris.cur; if (!c) return;
+    let topOut = false;
+    for (let y = 0; y < c.m.length; y++) for (let x = 0; x < c.m[y].length; x++) {
+      if (!c.m[y][x]) continue;
+      const by = c.y + y, bx = c.x + x;
+      if (by < 0) { topOut = true; continue; }
+      tetris.grid[by][bx] = c.key;
+    }
+    tetris.cur = null;
+    if (topOut) { bsGameOver(); return; }
+    const full = [];
+    for (let y = 0; y < BS_ROWS; y++) if (tetris.grid[y].every((v) => v)) full.push(y);
+    if (full.length) {
+      tetris.phase = "clear";
+      tetris.flash = { rows: full, t0: performance.now() };
+      bsSnd(full.length >= 4 ? "tetris" : "clear");
+    } else {
+      bsSnd("lock");
+      bsSpawn();
+    }
+  }
+
+  function bsFinishClear() {
+    const rows = tetris.flash ? tetris.flash.rows : [];
+    const n = rows.length;
+    rows.forEach((y) => { tetris.grid.splice(y, 1); tetris.grid.unshift(new Array(BS_COLS).fill(0)); });
+    const table = [0, 100, 300, 500, 800];
+    tetris.score += (table[n] || 800) * tetris.level;
+    tetris.lines += n;
+    tetris.level = Math.floor(tetris.lines / 10) + 1;
+    if (tetris.score > tetris.best) { tetris.best = tetris.score; bsSaveBest(tetris.best); }
+    tetris.flash = null;
+    tetris.phase = "play";
+    tetris.dropAcc = 0;
+    bsUpdateHud();
+    bsSpawn();
+  }
+
+  function bsMove(dx) {
+    if (tetris.phase !== "play" || !tetris.cur) return;
+    if (!bsCollide(tetris.cur.m, tetris.cur.x + dx, tetris.cur.y)) { tetris.cur.x += dx; bsSnd("move"); }
+  }
+  function bsRotate(dir) {
+    if (tetris.phase !== "play" || !tetris.cur) return;
+    const m2 = dir < 0 ? bsRotateCCW(tetris.cur.m) : bsRotateCW(tetris.cur.m);
+    const kicks = [0, -1, 1, -2, 2];
+    for (let i = 0; i < kicks.length; i++) {
+      if (!bsCollide(m2, tetris.cur.x + kicks[i], tetris.cur.y)) {
+        tetris.cur.m = m2; tetris.cur.x += kicks[i]; bsSnd("rotate"); return;
+      }
+    }
+  }
+  function bsSoftDrop() {
+    if (tetris.phase !== "play" || !tetris.cur) return;
+    if (!bsCollide(tetris.cur.m, tetris.cur.x, tetris.cur.y + 1)) { tetris.cur.y += 1; tetris.score += 1; bsUpdateHud(); tetris.dropAcc = 0; }
+    else bsLock();
+  }
+  function bsHardDrop() {
+    if (tetris.phase !== "play" || !tetris.cur) return;
+    let d = 0;
+    while (!bsCollide(tetris.cur.m, tetris.cur.x, tetris.cur.y + 1)) { tetris.cur.y += 1; d++; }
+    tetris.score += d * 2;
+    bsUpdateHud();
+    bsSnd("drop");
+    bsLock();
+  }
+
+  function bsPause(auto) {
+    if (tetris.phase !== "play") return;
+    tetris.phase = "pause";
+    tetris.autoPaused = !!auto;
+    bsShowVeil("pause");
+  }
+  function bsResume() {
+    if (tetris.phase !== "pause") return;
+    tetris.phase = "play";
+    tetris.dropAcc = 0; tetris.lastT = 0;
+    bsShowVeil(null);
+  }
+  function bsTogglePause() {
+    if (tetris.phase === "play") bsPause(false);
+    else if (tetris.phase === "pause") bsResume();
+  }
+
+  function bsDrawBlock(ctx, cx, cy, cell, glyph, mode) {
+    const x = cx * cell, y = cy * cell;
+    if (mode === "ghost") {
+      ctx.save();
+      ctx.strokeStyle = "rgba(255,255,255,.6)";
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 3]);
+      ctx.strokeRect(x + 3, y + 3, cell - 6, cell - 6);
+      ctx.setLineDash([]);
+      ctx.fillStyle = "rgba(255,255,255,.45)";
+      ctx.font = "bold " + Math.round(cell * 0.66) + "px ui-monospace, Menlo, Consolas, monospace";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("0", x + cell / 2, y + cell / 2 + 1);
+      ctx.restore();
+      return;
+    }
+    ctx.save();
+    ctx.fillStyle = mode === "live" ? "#FFFFFF" : "#D6F3FF";
+    ctx.fillRect(x + 1.5, y + 1.5, cell - 3, cell - 3);
+    ctx.strokeStyle = "rgba(255,255,255,.95)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x + 1.5, y + 1.5, cell - 3, cell - 3);
+    ctx.fillStyle = "#0000C4";
+    ctx.font = "bold " + Math.round(cell * 0.70) + "px ui-monospace, Menlo, Consolas, monospace";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(glyph, x + cell / 2, y + cell / 2 + 1.5);
+    ctx.restore();
+  }
+
+  function bsDraw(t) {
+    const ctx = tetris.ctx; if (!ctx) return;
+    const W = BS_COLS * BS_CELL, H = BS_ROWS * BS_CELL;
+    ctx.fillStyle = "#0000EA";
+    ctx.fillRect(0, 0, W, H);
+
+    /* faint drifting binary code behind the well */
+    ctx.save();
+    ctx.fillStyle = "rgba(120,140,255,.34)";
+    ctx.font = "13px ui-monospace, Menlo, Consolas, monospace";
+    ctx.textBaseline = "top";
+    const drift = (t * 0.012) % 22;
+    for (let c = 0; c < 10; c++) {
+      for (let r = -1; r < 29; r++) {
+        const code = ((c * 31 + r * 17 + (r & 1) * 7) % 5 === 0) ? "0" : "1";
+        ctx.fillText(code, c * 30 + 9, r * 22 + drift);
+      }
+    }
+    ctx.restore();
+
+    /* grid */
+    ctx.strokeStyle = "rgba(255,255,255,.09)";
+    ctx.lineWidth = 1;
+    for (let x = 1; x < BS_COLS; x++) { ctx.beginPath(); ctx.moveTo(x * BS_CELL + .5, 0); ctx.lineTo(x * BS_CELL + .5, H); ctx.stroke(); }
+    for (let y = 1; y < BS_ROWS; y++) { ctx.beginPath(); ctx.moveTo(0, y * BS_CELL + .5); ctx.lineTo(W, y * BS_CELL + .5); ctx.stroke(); }
+
+    /* locked cells */
+    for (let y = 0; y < BS_ROWS; y++) for (let x = 0; x < BS_COLS; x++) {
+      if (tetris.grid[y][x]) bsDrawBlock(ctx, x, y, BS_CELL, bsGlyph(x, y), "locked");
+    }
+
+    /* ghost + active piece */
+    const c = tetris.cur;
+    if (c && tetris.phase !== "clear") {
+      let gy = c.y;
+      while (!bsCollide(c.m, c.x, gy + 1)) gy++;
+      if (gy !== c.y) {
+        for (let y = 0; y < c.m.length; y++) for (let x = 0; x < c.m[y].length; x++) {
+          if (!c.m[y][x]) continue;
+          if (gy + y >= 0) bsDrawBlock(ctx, c.x + x, gy + y, BS_CELL, "0", "ghost");
+        }
+      }
+      for (let y = 0; y < c.m.length; y++) for (let x = 0; x < c.m[y].length; x++) {
+        if (!c.m[y][x]) continue;
+        const by = c.y + y;
+        if (by >= 0) bsDrawBlock(ctx, c.x + x, by, BS_CELL, bsGlyph(c.x + x, by), "live");
+      }
+    }
+
+    /* line-clear flash: 11111111 → 00000000 */
+    if (tetris.phase === "clear" && tetris.flash) {
+      const el = t - tetris.flash.t0;
+      const phase2 = el > 220;
+      const blink = phase2 ? (Math.floor(el / 70) % 2 === 0) : true;
+      if (blink) {
+        tetris.flash.rows.forEach((y) => {
+          if (!phase2) {
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillRect(0, y * BS_CELL + 1.5, W, BS_CELL - 3);
+            ctx.fillStyle = "#0000D0";
+          } else {
+            ctx.fillStyle = "#0000FF";
+            ctx.fillRect(0, y * BS_CELL + 1.5, W, BS_CELL - 3);
+            ctx.fillStyle = "#FFFFFF";
+          }
+          ctx.font = "bold " + Math.round(BS_CELL * 0.72) + "px ui-monospace, Menlo, Consolas, monospace";
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          for (let x = 0; x < BS_COLS; x++) {
+            ctx.fillText(phase2 ? "0" : "1", x * BS_CELL + BS_CELL / 2, y * BS_CELL + BS_CELL / 2 + 1.5);
+          }
+        });
+      }
+    }
+  }
+
+  function bsDrawNext() {
+    const ctx = tetris.nctx; if (!ctx) return;
+    const W = 76, H = 52;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = "#0000C8";
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = "rgba(255,255,255,.35)";
+    ctx.strokeRect(.5, .5, W - 1, H - 1);
+    const m = BS_SHAPES[tetris.nextKey || "T"];
+    const cell = 10;
+    let minX = 9, maxX = -1, minY = 9, maxY = -1;
+    for (let y = 0; y < m.length; y++) for (let x = 0; x < m[y].length; x++) if (m[y][x]) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
+    const w = (maxX - minX + 1) * cell, h = (maxY - minY + 1) * cell;
+    const ox = Math.round((W - w) / 2), oy = Math.round((H - h) / 2);
+    for (let y = 0; y < m.length; y++) for (let x = 0; x < m[y].length; x++) {
+      if (!m[y][x]) continue;
+      const px = ox + (x - minX) * cell, py = oy + (y - minY) * cell;
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(px + 1, py + 1, cell - 2, cell - 2);
+      ctx.fillStyle = "#0000C8";
+      ctx.font = "bold 9px ui-monospace, Menlo, monospace";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(bsGlyph(x, y), px + cell / 2, py + cell / 2 + 0.5);
+    }
+  }
+
+  function bsLoop(t) {
+    tetris.raf = requestAnimationFrame(bsLoop);
+    if (tetris.phase === "play" && tetris.cur) {
+      if (!tetris.lastT) tetris.lastT = t;
+      const dt = Math.min(120, t - tetris.lastT);
+      tetris.lastT = t;
+      tetris.dropAcc += dt;
+      const speed = Math.max(70, 800 - (tetris.level - 1) * 70);
+      if (tetris.dropAcc >= speed) {
+        tetris.dropAcc = 0;
+        if (!bsCollide(tetris.cur.m, tetris.cur.x, tetris.cur.y + 1)) tetris.cur.y += 1;
+        else bsLock();
+      }
+    } else {
+      tetris.lastT = t;
+    }
+    if (tetris.phase === "clear" && tetris.flash && (t - tetris.flash.t0) > 440) bsFinishClear();
+    bsDraw(t);
+  }
+
+  function bsStartLoop() {
+    if (tetris.raf) return;
+    tetris.lastT = 0;
+    tetris.raf = requestAnimationFrame(bsLoop);
+  }
+  function bsStopLoop() {
+    if (tetris.raf) cancelAnimationFrame(tetris.raf);
+    tetris.raf = 0;
+  }
+
+  function tetrisHalt() { bsStopLoop(); tetris.phase = "idle"; bsShowVeil(null); }
+  function tetrisPause(auto) { bsPause(auto); }
+  function tetrisTogglePause() { bsTogglePause(); }
+  function tetrisNewGame() { if (tetris.el) bsNewGame(); }
+
+  function bsPadAct(kind) {
+    if (kind === "left") bsMove(-1);
+    else if (kind === "right") bsMove(1);
+    else if (kind === "rotate") bsRotate(1);
+    else if (kind === "down") bsSoftDrop();
+    else if (kind === "drop") bsHardDrop();
+    else if (kind === "pause") bsTogglePause();
+  }
+
+  function tetrisOnKey(e) {
+    const app = state.apps.tetris;
+    if (!app || app.status !== "open" || state.focused !== "tetris") return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const tag = (e.target && e.target.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "select" || tag === "textarea") return;
+    const k = e.key;
+    let handled = true;
+    if (k === "ArrowLeft") bsMove(-1);
+    else if (k === "ArrowRight") bsMove(1);
+    else if (k === "ArrowUp" || k === "x" || k === "X") bsRotate(1);
+    else if (k === "z" || k === "Z") bsRotate(-1);
+    else if (k === "ArrowDown") bsSoftDrop();
+    else if (k === " " || k === "Spacebar") { if (!e.repeat) bsHardDrop(); }
+    else if (k === "p" || k === "P") bsTogglePause();
+    else if (k === "r" || k === "R") bsNewGame();
+    else if (k === "Enter" && tetris.phase === "over") bsNewGame();
+    else handled = false;
+    if (handled) e.preventDefault();
+  }
+
+  function initTetris(el) {
+    tetris.el = el;
+    tetris.cvs = el.querySelector("#bsBoard");
+    tetris.ctx = tetris.cvs ? tetris.cvs.getContext("2d") : null;
+    tetris.nextCvs = el.querySelector("#bsNext");
+    tetris.nctx = tetris.nextCvs ? tetris.nextCvs.getContext("2d") : null;
+    tetris.veil = el.querySelector("#bsVeil");
+    tetris.best = bsBest();
+    bsUpdateHud();
+
+    if (!tetris.keyBound) {
+      tetris.keyBound = true;
+      document.addEventListener("keydown", tetrisOnKey);
+    }
+    if (!tetris.padBound) {
+      tetris.padBound = true;
+      const pad = el.querySelector(".bsod-pad");
+      let holdTimer = null, repTimer = null;
+      const stopHold = () => { clearTimeout(holdTimer); clearInterval(repTimer); holdTimer = null; repTimer = null; };
+      pad.addEventListener("pointerdown", (e) => {
+        const b = e.target.closest(".bs-btn");
+        if (!b) return;
+        e.preventDefault();
+        const kind = b.dataset.tk;
+        b.classList.add("is-down");
+        bsPadAct(kind);
+        if (kind === "left" || kind === "right" || kind === "down") {
+          stopHold();
+          holdTimer = setTimeout(() => { repTimer = setInterval(() => bsPadAct(kind), 110); }, 260);
+        }
+      });
+      ["pointerup", "pointercancel", "pointerleave", "pointerout"].forEach((ev) => pad.addEventListener(ev, (e) => {
+        const b = e.target.closest && e.target.closest(".bs-btn");
+        if (b) b.classList.remove("is-down");
+        stopHold();
+      }));
+      pad.addEventListener("contextmenu", (e) => e.preventDefault());
+      const retry = el.querySelector("#bsRetry");
+      if (retry) retry.addEventListener("click", (ev) => { ev.stopPropagation(); bsNewGame(); });
+      if (tetris.veil) tetris.veil.addEventListener("click", (e) => {
+        if (e.target.closest("#bsRetry")) return;
+        if (tetris.phase === "pause") bsResume();
+      });
+    }
+    bsNewGame();
+  }
+
+  function tetrisOpen(el) {
+    /* called on open and on taskbar restore */
+    if (tetris.phase === "idle") bsNewGame();
+    else if (tetris.phase === "pause") bsResume();
+    else bsStartLoop();
   }
 
   /* ══════════════════════════════════════════════════════════════
@@ -1832,10 +2558,10 @@
     info: initInfo,
     contact: initContact,
     lab: initLab,
+    tetris: initTetris,
     gallery: initViewer,
     orb: initViewer,
     crt01: initViewer,
-    sky: initViewer,
     call: initViewer,
     unknown: initViewer
   };
@@ -1843,10 +2569,10 @@
     work: (el) => { if (el._applyWorkView) { /* keep view */ } },
     cd: (el) => { if (!el.querySelector("#cdEmbedHost").firstChild) mountStream(el, false); updateCDUI(el); },
     lab: (el) => initLab(el),
+    tetris: tetrisOpen,
     gallery: viewerResume,
     orb: viewerResume,
     crt01: viewerResume,
-    sky: viewerResume,
     call: viewerResume,
     unknown: viewerResume
   };
@@ -1859,9 +2585,22 @@
     $("#desktop").addEventListener("pointerdown", (e) => {
       if (e.target === $("#desktop") || e.target.classList.contains("bubble")) {
         selectIcon(null);
-        setMenu(null);
+        setStart(false);
       }
     });
+
+    /* clicking anywhere outside a window menu / the Start menu closes them */
+    document.addEventListener("pointerdown", (e) => {
+      if (!e.target.closest(".win-menu")) {
+        $$(".wm-drop").forEach((d) => d.remove());
+        $$(".wm-btn.is-open").forEach((b) => b.classList.remove("is-open"));
+      }
+      if (startOpen && !e.target.closest("#startWrap")) setStart(false);
+    });
+
+    /* auto-pause the tetris when the tab or app loses focus */
+    document.addEventListener("visibilitychange", () => { if (document.hidden) bsPause(true); });
+    window.addEventListener("blur", () => bsPause(true));
 
     /* sound toggle */
     $("#soundToggle").addEventListener("click", () => toggleSound());
@@ -1871,7 +2610,9 @@
       const lb = $("#lightbox");
       if (e.key === "Escape") {
         if (!lb.hidden) { closeLightbox(); return; }
-        if (openMenu) { setMenu(null); return; }
+        const wmd = $(".wm-drop");
+        if (wmd) { wmd.remove(); $$(".wm-btn.is-open").forEach((b) => b.classList.remove("is-open")); return; }
+        if (startOpen) { setStart(false); return; }
       }
       if (state.focused && VIEWER_START[state.focused] != null && state.apps[state.focused] && state.apps[state.focused].status === "open") {
         const vel = state.apps[state.focused].el;
@@ -1929,7 +2670,7 @@
 
   function init() {
     applyLab(false);
-    initMenus();
+    initTaskbar();
     buildDesktop();
     buildDock();
     layoutIcons();          /* again now that the dock has its height */
@@ -1940,9 +2681,11 @@
 
     /* reset sound button to off (default) */
     const sb = $("#soundToggle");
-    sb.classList.remove("is-on");
-    sb.setAttribute("aria-pressed", "false");
-    sb.title = "Sound off";
+    if (sb) {
+      sb.classList.remove("is-on");
+      sb.setAttribute("aria-pressed", "false");
+      sb.title = "Sound off";
+    }
 
     syncDockStates();
 
