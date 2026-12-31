@@ -1790,6 +1790,9 @@ a.c-val { color: #0b5a1e; }
   .viewer-bar { gap: 5px; }
   .v-btn { height: 32px; min-width: 36px; }
   .viewer-note { display: none; }
+  .viewer-foot { justify-content: center; }
+  .viewer-dots { gap: 5px; }
+  .v-dot { width: 16px; height: 7px; }
   .lab-feed-thumb { flex-basis: 54px; width: 54px; height: 40px; }
 }
 
