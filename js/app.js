@@ -27,7 +27,6 @@
   const LS = {
     pos: "eunbino.archive.positions.v2",   /* v2: Win2K classic 2-column icon grid */
     lab: "eunbino.archive.lab.v4",        /* v4: Windows 2000 Bliss meadow default (teal / phosphor in Lab) */
-    workView: "eunbino.archive.workview.v1",
     tetrisBest: "eunbino.archive.tetris.best.v1",
     gyeolBest: "eunbino.archive.gyeolhap.best.v1",
     cipherBest: "eunbino.archive.cipher.best.v1"
@@ -48,7 +47,6 @@
     focused: null,           // app id
     apps: {},                // id → { id, el, status, placed }
     cascade: 0,
-    workView: lsGet(LS.workView, "grid") || "grid",
     lab: Object.assign({ scan: 0, tint: 0, bloom: 0, contrast: 0, bg: "bliss" }, lsGet(LS.lab, {}) || {}),
     soundOn: false,
     orbTick: 0,
@@ -70,7 +68,7 @@
      ══════════════════════════════════════════════════════════════ */
   const START_ITEMS = [
     { app: "about",   label: "About",           key: "A", icon: "assets/icons/info.png" },
-    { app: "work",    label: "Work",            key: "W", icon: "assets/icons/work.png" },
+    { app: "work",    label: "Game",            key: "G", icon: "assets/icons/work.png" },
     { app: "archive", label: "Archive",         key: "A", icon: "assets/icons/archive.png" },
     { app: "cd",      label: "CD 01",           key: "C", icon: "assets/icons/cd.png" },
     { app: "info",    label: "Info",            key: "I", icon: "assets/icons/info.png" },
@@ -78,7 +76,7 @@
     { app: "tetris",  label: "BSOD Tetris.exe", key: "T", bsod: true },
     { sep: true },
     { sub: [
-        { app: "work",    label: "Work",            icon: "assets/icons/work.png" },
+        { app: "work",    label: "Game",            icon: "assets/icons/work.png" },
         { app: "archive", label: "Archive",         icon: "assets/icons/archive.png" },
         { app: "cd",      label: "CD 01",           icon: "assets/icons/cd.png" },
         { app: "lab",     label: "Lab",             icon: "assets/icons/lab.png" },
@@ -201,7 +199,6 @@
     ],
     View: (id) => [
       { label: "Zoom Window", action: "zoom" },
-      ...(id === "work" ? [{ label: "Toggle Grid / List", action: "toggleView" }] : []),
       ...(id === "tetris" ? [{ label: "Pause / Resume", action: "tetrisPause", key: "P" }] : []),
       ...(id === "gyeolhap" ? [{ label: "Hint", action: "gyeolHint" }] : []),
       ...(id === "cipher" ? [{ label: "Hint", action: "cipherHint" }] : [])
@@ -245,9 +242,6 @@
         break;
       case "copy":
         toast("nothing selected to copy");
-        break;
-      case "toggleView":
-        toggleWorkView();
         break;
       case "sound":
         toggleSound();
@@ -319,8 +313,15 @@
     layoutIcons();
   }
 
-  /* phones scroll a taller collage canvas so the icons can be large */
+  /* phones draw the same 2 × 5 icon grid with CSS (see style.css) */
   const M_CANVAS = 1360;
+
+  /* Desktop: a real Windows 2000-style icon column block pinned to the
+     top-left corner — 2 columns × 5 rows, 16 px in from the edges.
+     Column 1 = Game, Archive, CD 01, Info, Lab;
+     column 2 = @, orb, CRT 01, CALL, ???.
+     Dragging an icon still pins it where it was dropped. */
+  const DESK_GRID = { padL: 16, padT: 16, gapX: 6, gapY: 2, rows: 5 };
 
   function layoutIcons() {
     const desk = $("#desktop");
@@ -328,27 +329,39 @@
     const W = desk.clientWidth;
     const H = mobile ? M_CANVAS : desk.clientHeight;
     if (!W || !H) return;
+    if (mobile) { desk.style.setProperty("--mcanvas", H + "px"); return; }   /* CSS grid on phones */
+
     const dock = $("#dock");
-    const dockTop = mobile ? H - 6 : (dock && dock.offsetHeight ? H - dock.offsetHeight - 24 : H - 24);
-    const edge = mobile ? 6 : 4;
-    const items = [];
-    $$(".desk-icon", desk).forEach((btn) => {
-      const icon = DATA.desk.icons.find((i) => i.id === btn.dataset.id);
-      if (!icon) return;
-      const pos = mobile
-        ? { x: icon.mx != null ? icon.mx : icon.x, y: icon.my != null ? icon.my : icon.y }
-        : (state.positions[icon.id] || { x: icon.x, y: icon.y });
+    const dockTop = dock && dock.offsetHeight ? H - dock.offsetHeight - 24 : H - 24;
+    const edge = 4;
+    const icons = DATA.desk.icons;
+    const nodes = $$(".desk-icon", desk)
+      .map((btn) => ({ btn, idx: icons.findIndex((i) => i.id === btn.dataset.id) }))
+      .filter((n) => n.idx >= 0);
+    if (!nodes.length) return;
+    const colW = Math.max(88, ...nodes.map((n) => n.btn.offsetWidth));
+    const rowH = Math.max(80, ...nodes.map((n) => n.btn.offsetHeight));
+
+    const items = nodes.map(({ btn, idx }) => {
+      const icon = icons[idx];
       const w = btn.offsetWidth, h = btn.offsetHeight;
-      items.push({
-        btn,
-        w, h,
-        cx: clamp(pos.x * W, w / 2 + edge, W - w / 2 - edge),
-        cy: clamp(pos.y * H, h / 2 + edge, dockTop - h / 2)
-      });
+      const stored = state.positions[icon.id];
+      let cx, cy;
+      if (stored) {
+        cx = clamp(stored.x * W, w / 2 + edge, W - w / 2 - edge);
+        cy = clamp(stored.y * H, h / 2 + edge, dockTop - h / 2);
+      } else {
+        const col = Math.floor(idx / DESK_GRID.rows);
+        const row = idx % DESK_GRID.rows;
+        cx = DESK_GRID.padL + col * (colW + DESK_GRID.gapX) + w / 2;
+        cy = DESK_GRID.padT + row * (rowH + DESK_GRID.gapY) + h / 2;
+      }
+      return { btn, w, h, cx, cy };
     });
-    /* keep the collage irregular but never overlapping: a few soft pushes
-       along the axis of least penetration */
-    const pad = mobile ? 4 : 2;
+
+    /* dragged icons never sit on top of a neighbour: a few soft pushes
+       along the axis of least penetration (the grid itself never moves) */
+    const pad = 2;
     for (let iter = 0; iter < 32; iter++) {
       let moved = false;
       for (let i = 0; i < items.length; i++) {
@@ -374,16 +387,10 @@
       if (!moved) break;
     }
     items.forEach((it) => {
-      if (mobile) {
-        it.btn.style.left = it.cx.toFixed(1) + "px";
-        it.btn.style.top = it.cy.toFixed(1) + "px";
-      } else {
-        it.btn.style.left = (it.cx / W * 100).toFixed(3) + "%";
-        it.btn.style.top = (it.cy / H * 100).toFixed(3) + "%";
-      }
+      it.btn.style.left = (it.cx / W * 100).toFixed(3) + "%";
+      it.btn.style.top = (it.cy / H * 100).toFixed(3) + "%";
     });
-    if (mobile) desk.style.setProperty("--mcanvas", H + "px");
-    else desk.style.removeProperty("--mcanvas");
+    desk.style.removeProperty("--mcanvas");
   }
 
   function selectIcon(btn) {
@@ -556,7 +563,7 @@
      ══════════════════════════════════════════════════════════════ */
   const APPS = {
     about:   { title: "About",   icon: "assets/icons/info.png",    width: 448, height: 252, anchor: "br",     build: buildAbout },
-    work:    { title: "Work",    icon: "assets/icons/work.png",    width: 792, height: 548, anchor: "center", build: buildWork },
+    work:    { title: "Game",    icon: "assets/icons/work.png",    width: 660, height: 364, anchor: "center", build: buildGame },
     archive: { title: "Archive", icon: "assets/icons/archive.png", width: 792, height: 576, anchor: "center", build: buildArchive },
     cd:      { title: "CD 01",   icon: "assets/icons/cd.png",      width: 472, height: 512, anchor: "center", build: buildCD },
     info:    { title: "Info",    icon: "assets/icons/info.png",    width: 480, height: 464, anchor: "center", build: buildInfo },
@@ -573,7 +580,7 @@
   const VIEWER_START = { gallery: 0, orb: 0 };
 
   const DOCK_APPS = [
-    { id: "work",    label: "Work",    icon: "assets/icons/work.png" },
+    { id: "work",    label: "Game",    icon: "assets/icons/work.png" },
     { id: "archive", label: "Archive", icon: "assets/icons/archive.png" },
     { id: "cd",      label: "CD 01",   icon: "assets/icons/cd.png" },
     { id: "info",    label: "Info",    icon: "assets/icons/info.png" },
@@ -927,142 +934,53 @@
     </div>`;
   }
 
-  /* ── Work ──────────────────────────────────────────────────── */
-  function codeLine(line) {
-    let h = esc(line);
-    h = h.replace(/(&quot;[^&]*?&quot;|&#39;[^&]*?&#39;)/g, '<i class="s">$1</i>');
-    h = h.replace(/(#[^<]*$|\/\/[^<]*$)/, '<i class="c">$1</i>');
-    return h;
+  /* ── Game ──────────────────────────────────────────────────── */
+  /* The Game folder lists the three mini-games only. Each card is a
+     launcher: click / tap it (or its ▶ Run chip) and the game window
+     opens right away. */
+  function gameCard(g) {
+    return `<button type="button" class="game-card" data-run="${esc(g.run)}" style="--acc:${esc(g.accent || "#000080")}" aria-label="Run ${esc(g.title)}">
+      <span class="game-thumb"><img src="${esc(g.icon)}" alt="" draggable="false"></span>
+      <span class="game-info">
+        <span class="game-name">${esc(g.title)}</span>
+        <span class="game-blurb">${esc(g.blurb)}</span>
+        <span class="game-foot"><span class="game-run" aria-hidden="true">▶ RUN</span></span>
+      </span>
+    </button>`;
   }
 
-  function miniPreview(p, w) {
-    if (!p) return "";
-    if (p.type === "tetris") {
-      return `<div class="pv pv-tetris">
-        <span class="pvt-stop">*** STOP: 0x000000F4</span>
-        <span class="pvt-row"><b>101101</b><b>011011</b><b>100110</b></span>
-        <span class="pvt-row"><b>011011</b><b>110100</b><b>101101</b></span>
-        <span class="pvt-row"><b>100110</b><b>101101</b><b>011010</b></span>
-      </div>`;
-    }
-    if (p.type === "web") {
-      return `<div class="pv pv-web">
-        <div class="pv-left">
-          <div class="pv-h"><b></b><b class="w70"></b></div>
-          <div class="pv-line w90"></div>
-          <div class="pv-line w60"></div>
-          <span class="pv-pill"></span>
-        </div>
-        <div class="pv-card">
-          ${(p.rows || []).map((r, i) => `<em class="pv-row"><i class="pv-dot"></i><span>${esc(r)}</span></em>`).join("")}
-        </div>
-      </div>`;
-    }
-    if (p.type === "table") {
-      return `<div class="pv pv-table">
-        <div class="pv-thead"><span></span><span></span><span></span><span></span></div>
-        ${(p.rows || []).map((r) => `<div class="pv-trow">
-            <span class="c1">${esc(r[0])}</span><span class="c2">${esc(r[1])}</span><span class="c3">${esc(r[2])}</span>
-            <em class="st ${r[3] === "warn" ? "warn" : "ok"}"></em></div>`).join("")}
-      </div>`;
-    }
-    /* code */
-    return `<pre class="pv pv-code">${(p.code || []).map((l) => `<span>${codeLine(l) || "&nbsp;"}</span>`).join("")}</pre>`;
-  }
-
-  /* Work is the portfolio list only — the games live on the desktop icons and in Start ▸ Programs */
-  function workLinks(w) {
-    if (w.run) return `<button type="button" class="work-link work-run" data-run="${esc(w.run)}">▶ Run</button>`;
-    const l = w.links || {};
-    let out = "";
-    if (l.live) out += `<a class="work-link" href="${esc(l.live)}" target="_blank" rel="noopener">Live ↗</a>`;
-    if (l.source) out += `<a class="work-link" href="${esc(l.source)}" target="_blank" rel="noopener">Source ↗</a>`;
-    return out;
-  }
-
-  function workCard(w) {
-    return `<article class="work-card${w.run ? " is-run" : ""}" style="--acc:${esc(w.accent || "#3b7ddd")}"${w.run ? ` data-run="${esc(w.run)}" role="button" tabindex="0"` : ""}>
-      <div class="work-thumb">
-        <div class="mini-win">
-          <div class="mini-bar"><i></i><i></i><i></i><span>${esc((w.preview && w.preview.url) || "")}</span></div>
-          <div class="mini-body">${miniPreview(w.preview, w)}</div>
-        </div>
-      </div>
-      <div class="work-info">
-        <div class="work-top"><h3>${esc(w.title)}</h3><span class="work-year">${esc(w.year || "")}</span></div>
-        <p class="work-blurb">${esc(w.blurb)}</p>
-        <div class="work-foot">
-          <div class="tags">${(w.tags || []).map((t) => `<span class="tag">${esc(t)}</span>`).join("")}</div>
-          <div class="work-links">${workLinks(w)}</div>
-        </div>
-      </div>
-    </article>`;
-  }
-
-  function workRow(w, i) {
-    return `<div class="work-row${w.run ? " is-run" : ""}" style="--acc:${esc(w.accent || "#3b7ddd")}"${w.run ? ` data-run="${esc(w.run)}" role="button" tabindex="0"` : ""}>
-      <span class="wr-idx">${pad2(i + 1)}</span>
-      <div class="wr-main">
-        <div class="wr-top"><h3>${esc(w.title)}</h3><span class="work-year">${esc(w.year || "")}</span></div>
-        <p>${esc(w.blurb)}</p>
-      </div>
-      <div class="wr-side">
-        <div class="tags">${(w.tags || []).map((t) => `<span class="tag">${esc(t)}</span>`).join("")}</div>
-        <div class="work-links">${workLinks(w)}</div>
-      </div>
-    </div>`;
-  }
-
-  function buildWork() {
-    const works = DATA.works;
+  function buildGame() {
+    const games = DATA.games || [];
     return `
-    <div class="win-app work-app">
+    <div class="win-app game-app">
       <div class="app-toolbar">
-        <div class="seg" role="tablist" aria-label="Work view">
-          <button type="button" class="seg-btn" data-workview="grid" role="tab" aria-selected="true">Grid</button>
-          <button type="button" class="seg-btn" data-workview="list" role="tab" aria-selected="false">List</button>
-        </div>
-        <span class="toolbar-meta">${works.length} items · public repositories</span>
+        <span class="toolbar-title">mini-games</span>
+        <span class="toolbar-meta">${games.length} games</span>
       </div>
-      <div class="pad work-scroll">
-        <div class="work-grid" data-panel="grid">${works.map(workCard).join("")}</div>
-        <div class="work-list" data-panel="list" hidden>${works.map(workRow).join("")}</div>
+      <div class="pad game-scroll">
+        <div class="game-grid">${games.map(gameCard).join("")}</div>
       </div>
-      <div class="win-status"><span class="ws-cell ws-grow">${works.length} objects</span><span class="ws-cell">public repositories</span></div>
+      <div class="win-status"><span class="ws-cell ws-grow">${games.length} games · double-click or tap to play</span><span class="ws-cell game-status-side">mini-games</span></div>
     </div>`;
   }
 
-  function initWork(el) {
-    const grid = el.querySelector('[data-panel="grid"]');
-    const list = el.querySelector('[data-panel="list"]');
-    const btns = $$("[data-workview]", el);
-    const apply = (v) => {
-      state.workView = v === "list" ? "list" : "grid";
-      lsSet(LS.workView, state.workView);
-      btns.forEach((b) => {
-        const on = b.dataset.workview === state.workView;
-        b.classList.toggle("is-active", on);
-        b.setAttribute("aria-selected", on ? "true" : "false");
-      });
-      grid.hidden = state.workView !== "grid";
-      list.hidden = state.workView !== "list";
-    };
-    btns.forEach((b) => b.addEventListener("click", () => { apply(b.dataset.workview); Sound.chime("tick"); }));
-    el._applyWorkView = apply;
-    apply(state.workView);
-  }
-
-  function toggleWorkView() {
-    state.workView = state.workView === "grid" ? "list" : "grid";
-    lsSet(LS.workView, state.workView);
-    const app = state.apps.work;
-    if (app && app.el._applyWorkView) {
-      app.el._applyWorkView(state.workView);
-    } else {
-      openApp("work");
-      if (state.apps.work && state.apps.work.el._applyWorkView) state.apps.work.el._applyWorkView(state.workView);
-    }
-    toast("work · " + state.workView);
+  function initGame(el) {
+    el.addEventListener("click", (e) => {
+      const card = e.target.closest("[data-run]");
+      if (!card) return;
+      const run = card.dataset.run;
+      if (!APPS[run]) return;
+      Sound.chime("open");
+      openApp(run);
+    });
+    el.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      const card = e.target.closest("[data-run]");
+      if (!card) return;
+      e.preventDefault();
+      Sound.chime("open");
+      openApp(card.dataset.run);
+    });
   }
 
   /* ── Archive ───────────────────────────────────────────────── */
@@ -2711,6 +2629,8 @@
   function ghSync() {
     const el = gh.el; if (!el) return;
     const set = (id, v) => { const n = el.querySelector("#" + id); if (n) n.textContent = v; };
+    const boardEl = el.querySelector("#ghBoard");
+    if (boardEl) boardEl.classList.toggle("has-sel", gh.sel.length > 0);
     el.querySelectorAll(".gh-tile").forEach((t) => {
       const i = parseInt(t.dataset.i, 10);
       const pos = gh.sel.indexOf(i);
@@ -2889,10 +2809,12 @@
      CIPHER.EXE — Win2K security terminal (Bulls & Cows)
      Secret code of 4 (or 3) distinct digits. S = strike (digit + spot),
      B = ball (digit, wrong spot), OUT = no digit matches. Ten tries.
+     Entry is slot-based: tap a slot to focus it, tap the keypad to
+     drop a digit in — works with mouse click, keyboard and phone taps.
      ══════════════════════════════════════════════════════════════ */
   const CP_MAX = 10;
   const cp = {
-    el: null, len: 4, code: [], entry: [], attempts: 0, log: [],
+    el: null, len: 4, code: [], entry: [], cursor: 0, attempts: 0, log: [],
     hints: 1, hintPos: -1, status: "play", best: { 3: 0, 4: 0 }, bound: false
   };
 
@@ -2908,6 +2830,33 @@
     const d = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
     for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = d[i]; d[i] = d[j]; d[j] = t; }
     return d.slice(0, len);
+  }
+  function cpFilled() { let n = 0; for (let i = 0; i < cp.len; i++) if (cp.entry[i] != null) n++; return n; }
+  function cpNextEmpty(from) {
+    for (let k = 0; k < cp.len; k++) {
+      const i = ((from % cp.len) + cp.len + k) % cp.len;
+      if (cp.entry[i] == null) return i;
+    }
+    return -1;
+  }
+  function cpResetEntry() {
+    cp.entry = new Array(cp.len).fill(null);
+    cp.cursor = 0;
+  }
+  function cpFlashNode(node, cls, ms) {
+    if (!node) return;
+    node.classList.remove(cls);
+    void node.offsetWidth;
+    node.classList.add(cls);
+    setTimeout(() => node.classList.remove(cls), ms || 320);
+  }
+  function cpFlashKey(key, cls) {
+    if (!cp.el) return;
+    cpFlashNode(cp.el.querySelector('.cp-key[data-key="' + key + '"]'), cls);
+  }
+  function cpFlashSlot(i, cls) {
+    if (!cp.el) return;
+    cpFlashNode(cp.el.querySelector('.cp-slot[data-slot="' + i + '"]'), cls);
   }
 
   function buildCipher() {
@@ -2944,7 +2893,7 @@
         <button type="button" class="cp-key" data-key="0">0</button>
         <button type="button" class="cp-key cp-key-enter" data-key="ENTER">ENTER</button>
       </div>
-      <div class="win-status"><span class="ws-cell ws-grow" id="cpStatus">CIPHER.EXE — 4-digit code, no repeats</span><span class="ws-cell cp-keyhint">KEYBOARD 0–9 · DEL · ENTER</span></div>
+      <div class="win-status"><span class="ws-cell ws-grow" id="cpStatus">CIPHER.EXE — 4-digit code, no repeats</span><span class="ws-cell cp-keyhint"><span class="kh-desk">KEYBOARD 0–9 · DEL · ENTER</span><span class="kh-touch">TAP 0–9 · DEL · ENTER</span></span></div>
       <div class="cp-dialog" id="cpDialog" hidden>
         <div class="cp-dialog-win" role="alertdialog" aria-labelledby="cpDialogBig">
           <div class="cp-dialog-bar"><span id="cpDialogTitle">CIPHER.EXE — ACCESS GRANTED</span></div>
@@ -2976,16 +2925,19 @@
     set("cpAttempts", cp.attempts + "/" + CP_MAX);
     set("cpBest", cp.best[cp.len] ? String(cp.best[cp.len]) : "—");
     set("cpStatus", "CIPHER.EXE — " + cp.len + "/" + cp.len + " digits · " + (cp.status === "play" ? (CP_MAX - cp.attempts) + " tries left" : cp.status === "won" ? "code cracked" : "locked out"));
-    /* slots */
+    /* slots — each one is a focusable button; the focused slot has the
+       yellow cursor frame, filled slots show the digit in white */
     const slots = el.querySelector("#cpSlots");
     if (slots) {
       let out = "";
       for (let i = 0; i < cp.len; i++) {
         const typed = cp.entry[i];
-        const hinted = cp.hintPos === i;
-        const cls = "cp-slot" + (typed != null ? " is-filled" : "") + (cp.status === "play" && i === cp.entry.length ? " is-cursor" : "") + (hinted && typed == null ? " is-hint" : "");
-        const val = typed != null ? typed : (hinted ? cp.code[i] : "");
-        out += `<div class="${cls}" data-slot="${i}"><span>${val}</span></div>`;
+        const has = typed != null;
+        const hinted = cp.hintPos === i && !has;
+        const isCur = cp.status === "play" && i === cp.cursor;
+        const cls = "cp-slot" + (has ? " is-filled" : "") + (isCur ? " is-cursor" : "") + (hinted ? " is-hint" : "");
+        const val = has ? typed : (hinted ? cp.code[i] : "");
+        out += `<button type="button" class="${cls}" data-slot="${i}" aria-label="digit position ${i + 1}${has ? ", " + typed : ", empty"}" aria-pressed="${isCur ? "true" : "false"}"><span>${val}</span></button>`;
       }
       slots.innerHTML = out;
     }
@@ -3036,7 +2988,7 @@
     if (!cp.el) return;
     if (len === 3 || len === 4) cp.len = len;
     cp.code = cpGenCode(cp.len);
-    cp.entry = [];
+    cpResetEntry();
     cp.attempts = 0;
     cp.log = [];
     cp.hints = 1;
@@ -3049,29 +3001,64 @@
     cpRender();
   }
 
+  /* tap a digit slot to move the cursor there */
+  function cpSelectSlot(i) {
+    if (!cp.el || cp.status !== "play" || isNaN(i) || i < 0 || i >= cp.len) return;
+    cp.cursor = i;
+    cpSound("key");
+    cpRender();
+    const v = cp.entry[i];
+    cpMsg(v != null ? "SLOT " + (i + 1) + " SELECTED · " + v + " — TAP A DIGIT OR DEL" : "SLOT " + (i + 1) + " SELECTED — TAP A DIGIT", "");
+  }
+
+  function cpPlaceDigit(d) {
+    const dup = cp.entry.indexOf(d);
+    if (dup >= 0) {
+      cpSound("err");
+      cpFlashKey(String(d), "is-used");
+      cpFlashSlot(dup, "is-dup");
+      cpMsg("ALREADY USED — DIGIT " + d + " IS IN SLOT " + (dup + 1), "warn");
+      return;
+    }
+    let at = cp.entry[cp.cursor] == null ? cp.cursor : cpNextEmpty(cp.cursor + 1);
+    if (at < 0) at = cpNextEmpty(0);
+    if (at < 0) { cpSound("err"); cpMsg("FULL · PRESS ENTER OR DEL", "warn"); return; }
+    cp.entry[at] = d;
+    const nxt = cpNextEmpty(at + 1);
+    cp.cursor = nxt >= 0 ? nxt : at;
+    cpSound("key");
+    cpRender();
+    const n = cpFilled();
+    cpMsg(n >= cp.len ? cp.len + "/" + cp.len + " ENTERED — PRESS ENTER" : "DIGIT " + d + " → SLOT " + (at + 1) + " · " + n + "/" + cp.len, "");
+  }
+
+  function cpDelete() {
+    let last = -1;
+    for (let i = cp.len - 1; i >= 0; i--) if (cp.entry[i] != null) { last = i; break; }
+    if (last < 0) { cpSound("err"); cpMsg("NOTHING TO DELETE", "warn"); return; }
+    cp.entry[last] = null;
+    cp.cursor = last;
+    cpSound("key");
+    cpRender();
+    cpMsg("DELETED SLOT " + (last + 1) + " · " + cpFilled() + "/" + cp.len, "");
+  }
+
   function cpInput(key) {
     if (!cp.el) return;
     if (cp.status !== "play") {
       if (key === "ENTER") cpDialogAction();
       return;
     }
-    if (key === "DEL") {
-      if (cp.entry.length) { cp.entry.pop(); cpSound("key"); cpRender(); }
-      return;
-    }
+    if (key === "DEL") { cpDelete(); return; }
     if (key === "ENTER") { cpSubmit(); return; }
     if (!/^[0-9]$/.test(key)) return;
-    const d = parseInt(key, 10);
-    if (cp.entry.indexOf(d) >= 0) { cpSound("err"); cpMsg("NO DUPLICATES — DIGIT " + d + " ALREADY USED", "warn"); return; }
-    if (cp.entry.length >= cp.len) { cpSound("err"); cpMsg("FULL · PRESS ENTER OR DEL", "warn"); return; }
-    cp.entry.push(d);
-    cpSound("key");
-    cpRender();
+    cpPlaceDigit(parseInt(key, 10));
   }
 
   function cpSubmit() {
     if (!cp.el) return;
-    if (cp.entry.length < cp.len) { cpSound("err"); cpMsg("ENTER " + cp.len + " DIGITS", "warn"); return; }
+    const filled = cpFilled();
+    if (filled < cp.len) { cpSound("err"); cpFlashKey("ENTER", "is-miss"); cpMsg("ENTER " + cp.len + " DIGITS — " + filled + " OF " + cp.len + " ENTERED", "warn"); return; }
     const guess = cp.entry.slice();
     let s = 0, b = 0;
     for (let i = 0; i < cp.len; i++) {
@@ -3084,7 +3071,7 @@
     const won = s === cp.len;
     const lost = !won && cp.attempts >= CP_MAX;
     cp.log.push({ n: cp.attempts, guess, result, win: won, out });
-    cp.entry = [];
+    cpResetEntry();
     if (won) {
       cp.status = "won";
       if (!cp.best[cp.len] || cp.attempts < cp.best[cp.len]) { cp.best[cp.len] = cp.attempts; cpBestSave(); }
@@ -3138,6 +3125,8 @@
       el.addEventListener("click", (e) => {
         const key = e.target.closest(".cp-key");
         if (key) { cpInput(key.dataset.key); return; }
+        const slot = e.target.closest(".cp-slot");
+        if (slot) { cpSelectSlot(parseInt(slot.dataset.slot, 10)); return; }
         const diff = e.target.closest(".cp-diff-btn");
         if (diff) {
           const l = parseInt(diff.dataset.len, 10);
@@ -3151,6 +3140,15 @@
         else if (b.id === "cpNew") cpNewCode();
         else if (b.id === "cpDialogBtn") cpDialogAction();
       });
+      /* press feedback that also works on iOS (where :active needs a touch listener) */
+      el.addEventListener("pointerdown", (e) => {
+        const t = e.target.closest(".cp-key, .cp-slot, .cp-diff-btn, .cp-mini, .cp-dialog-btn");
+        if (t) t.classList.add("is-down");
+      });
+      const clearDown = () => el.querySelectorAll(".is-down").forEach((n) => n.classList.remove("is-down"));
+      el.addEventListener("pointerup", clearDown);
+      el.addEventListener("pointercancel", clearDown);
+      el.addEventListener("pointerleave", clearDown);
       document.addEventListener("keydown", cipherOnKey);
     }
     cp.len = 4;
@@ -3167,7 +3165,7 @@
      AFTER-BUILD / AFTER-OPEN HOOKS
      ══════════════════════════════════════════════════════════════ */
   const AFTER_BUILD = {
-    work: initWork,
+    work: initGame,
     archive: initArchive,
     cd: initCD,
     info: initInfo,
@@ -3180,7 +3178,6 @@
     orb: initViewer
   };
   const AFTER_OPEN = {
-    work: (el) => { if (el._applyWorkView) { /* keep view */ } },
     cd: (el) => { if (!el.querySelector("#cdEmbedHost").firstChild) mountStream(el, false); updateCDUI(el); },
     lab: (el) => initLab(el),
     tetris: tetrisOpen,

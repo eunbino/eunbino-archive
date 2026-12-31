@@ -3577,3 +3577,158 @@ html[data-bg="bliss"] .fx-vignette { background: radial-gradient(130% 108% at 50
   .cp-key { height: 42px; }
   .cp-slot { height: 46px; font-size: 24px; }
 }
+
+/* ══════════════════════════════════════════════════════════════════
+   16. GAME FOLDER · GYEOLHAP PICK STATE · CIPHER SLOTS · ICON GRID
+   Game replaces Work (3 mini-game launchers only), GYEOLHAP picked
+   cards get an electric-yellow frame + numbered badge, CIPHER slots
+   are tappable buttons, and the desktop icons sit in a top-left
+   2 × 5 grid like a fresh Windows 2000 install.
+   ══════════════════════════════════════════════════════════════════ */
+
+/* ── Game folder: three launcher cards on a white Explorer pane ── */
+.game-app .pad.game-scroll {
+  margin: 4px; padding: 10px 10px 12px;
+  background: #FFFFFF;
+  border: 1px solid; border-color: #808080 #FFFFFF #FFFFFF #808080;
+  box-shadow: inset 1px 1px 0 #404040;
+}
+.game-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-content: start; }
+.game-card {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 12px 10px 10px; text-align: center; cursor: pointer;
+  background: #FFFFFF; color: #000; border: 1px solid #C8C8C8; border-radius: 0;
+  font-family: var(--w-ui); box-shadow: none;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.game-card:hover { border-color: #000080; background: #F4F7FD; }
+.game-card.is-down, .game-card:active { border-color: #000080; background: #D6E2F6; }
+.game-card:focus-visible { outline: 1px dotted #000; outline-offset: -4px; }
+.game-thumb {
+  display: grid; place-items: center; width: 100%; height: 100px;
+  background: #D4D0C8; border: 1px solid; border-color: #808080 #FFFFFF #FFFFFF #808080;
+  box-shadow: inset 1px 1px 0 #404040;
+}
+.game-thumb img { width: 80px; height: 80px; object-fit: contain; display: block; pointer-events: none; filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, .35)); }
+.game-info { display: flex; flex-direction: column; gap: 5px; width: 100%; min-width: 0; }
+.game-name { font: 700 12.5px/1.25 var(--w-mono); color: #000080; letter-spacing: .01em; word-break: break-all; }
+.game-blurb { font: 400 11.5px/1.4 var(--w-ui); color: #000; }
+.game-foot { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: auto; padding-top: 4px; }
+.game-tags { display: flex; flex-wrap: wrap; gap: 3px; }
+.game-tags .tag { font-style: normal; font-size: 10px; padding: 0 4px; background: #EFEFEF; border: 1px solid #808080; color: #000; }
+.game-run { flex: none; padding: 2px 8px; font: 700 11px/1.4 var(--w-ui); background: #000080; color: #FFFFFF; border: 1px solid #000080; }
+.game-card:hover .game-run { background: #1084D0; border-color: #1084D0; }
+.game-card.is-down .game-run, .game-card:active .game-run { background: #FFFFFF; color: #000080; border-color: #000080; }
+@media (max-width: 768px) {
+  .game-app .pad.game-scroll { padding: 8px 8px 10px; }
+  .game-grid { grid-template-columns: 1fr; gap: 8px; }
+  .game-card { flex-direction: row; align-items: center; text-align: left; gap: 10px; padding: 8px 10px; min-height: 76px; }
+  .game-thumb { flex: none; width: 64px; height: 64px; }
+  .game-thumb img { width: 48px; height: 48px; }
+  .game-info { gap: 3px; }
+  .game-foot { padding-top: 2px; }
+  .game-status-side { display: none; }
+}
+
+/* ── GYEOLHAP.EXE: picked cards — readable on white, silver and navy ── */
+.gh-board.has-sel .gh-tile:not(.is-sel) { filter: brightness(.88); }
+.gh-board.has-sel .gh-tile:not(.is-sel):hover { filter: brightness(.95); }
+.gh-tile.is-sel,
+.gh-tile.is-sel.is-found,
+.gh-tile.gh-bg-2.is-sel {
+  border: 5px solid #FFE600;
+  outline: 2px solid #000000;
+  outline-offset: 1px;
+  z-index: 3;
+  box-shadow: inset 0 0 0 2px #000000, 0 5px 0 rgba(0, 0, 0, .55), 0 9px 14px rgba(0, 0, 0, .4);
+  filter: none;
+  transform: translateY(-2px);
+}
+.gh-tile.is-sel:hover { filter: none; }
+.gh-tile.is-sel::before { content: none; }
+.gh-tile.is-sel .gh-selnum {
+  display: grid; place-items: center; left: 5px; top: 5px;
+  width: 30px; height: 30px;
+  background: #FFE600; color: #000000; border: 2px solid #000000;
+  font: 800 20px/1 var(--w-mono); box-shadow: 1px 1px 0 rgba(0, 0, 0, .45); z-index: 4;
+}
+.gh-tile.is-sel .gh-mark { right: 5px; top: 5px; z-index: 4; }
+.gh-tile.is-dup { animation: gh-dup .4s steps(2) 2; }
+@keyframes gh-dup { 0%, 100% { box-shadow: inset 0 0 0 0 rgba(255, 0, 0, 0); } 50% { box-shadow: inset 0 0 0 4px #FF4040; } }
+@media (max-width: 768px) {
+  .gh-tile.is-sel .gh-selnum { width: 28px; height: 28px; font-size: 19px; }
+}
+
+/* ── CIPHER.EXE: tappable digit slots + keypad press feedback ── */
+.cp-slot {
+  padding: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  -webkit-appearance: none; appearance: none;
+}
+.cp-slot.is-filled { color: #FFFFFF; }
+.cp-slot.is-cursor {
+  border-color: #FFE600;
+  box-shadow: 0 0 0 2px #000000, inset 0 0 0 2px #FFE600;
+  position: relative; z-index: 1;
+}
+.cp-slot.is-cursor::after {
+  content: ""; position: absolute; left: 20%; right: 20%; bottom: 5px; height: 4px;
+  background: #FFE600; animation: cp-caret 1s steps(2) infinite;
+}
+@keyframes cp-caret { 0%, 100% { opacity: 1; } 50% { opacity: .15; } }
+.cp-slot:focus-visible { outline: 1px dotted #000; outline-offset: -5px; }
+.cp-slot.is-dup { animation: cp-dup .4s steps(2) 2; }
+@keyframes cp-dup { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 64, 64, 0); } 50% { box-shadow: 0 0 0 3px #FF4040, inset 0 0 0 3px #FF4040; } }
+.cp-key { min-height: 44px; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+.cp-key.is-down, .cp-key:active,
+.cp-mini.is-down, .cp-mini:active,
+.cp-diff-btn.is-down, .cp-diff-btn:active,
+.cp-dialog-btn.is-down, .cp-dialog-btn:active {
+  border-color: #404040 #FFFFFF #FFFFFF #404040;
+  box-shadow: inset 1px 1px 0 #404040;
+  transform: translate(1px, 1px);
+  background: #A8C0E4;
+}
+.cp-key.is-used { animation: cp-used .36s steps(2) 2; }
+.cp-key.is-miss { animation: cp-used .2s steps(2) 2; }
+@keyframes cp-used { 0%, 100% { background: #C0C0C0; } 50% { background: #FFD0D0; border-color: #A00000; } }
+.kh-touch { display: none; }
+@media (max-width: 768px) {
+  .kh-desk { display: none; }
+  .kh-touch { display: inline; }
+  .cp-key { min-height: 48px; }
+  .cp-slot { height: 52px; font-size: 28px; }
+  .cp-app { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .cp-log-box { min-height: 44px; }
+  .window { max-height: calc(100vh - 42px); max-height: calc(100dvh - 42px); }
+  .window[data-app="gyeolhap"], .window[data-app="cipher"] { max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px); }
+}
+
+/* ── phones: top-left 2 × 5 icon grid (56 px, ~82 px rows) ──
+   column 1 = Game, Archive, CD 01, Info, Lab
+   column 2 = @, orb, CRT 01, CALL, ??? — the sky and hill stay open */
+@media (max-width: 768px) {
+  .desktop {
+    display: grid !important;
+    grid-template-columns: repeat(2, 74px);
+    grid-template-rows: none;
+    grid-auto-rows: max-content;
+    justify-content: start;
+    align-content: start;
+    justify-items: center;
+    align-items: start;
+    column-gap: 4px;
+    row-gap: 1px;
+    padding: 14px 0 0 12px;
+  }
+  .desktop::after { display: none; }
+  .desk-icon[data-id="work"]    { order: 1; }
+  .desk-icon[data-id="contact"] { order: 2; }
+  .desk-icon[data-id="archive"] { order: 3; }
+  .desk-icon[data-id="orb"]     { order: 4; grid-column: auto; justify-self: center; }
+  .desk-icon[data-id="cd"]      { order: 5; }
+  .desk-icon[data-id="crt01"]   { order: 6; }
+  .desk-icon[data-id="info"]    { order: 7; }
+  .desk-icon[data-id="call"]    { order: 8; }
+  .desk-icon[data-id="lab"]     { order: 9; }
+  .desk-icon[data-id="unknown"] { order: 10; }
+}

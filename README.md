@@ -4,7 +4,7 @@ Personal web archive that runs as a small Windows 2000 desktop in the browser:
 the Bliss meadow wallpaper (blue sky, clouds and a green hill), ten classic small
 desktop icons, a bottom taskbar with a Start menu, `#C0C0C0` beveled windows with
 navy gradient title bars, a Notepad-style About/Info page, Explorer bodies for
-Work and Archive, a classic CD Player panel for four official streams, a display
+Game and Archive, a classic CD Player panel for four official streams, a display
 lab, and three brain mini-games (`BSOD_TETRIS.EXE`, `GYEOLHAP.EXE`, `CIPHER.EXE`)
 that run in their own Win2K windows.
 
@@ -18,7 +18,7 @@ Pure HTML + CSS + vanilla JS. No framework, no build step, no audio files hosted
 
 | Icon | What it is |
 | --- | --- |
-| `Work` | Explorer-style project list — grid / list view, tags, live & source links (portfolio projects only) |
+| `Game` | Explorer-style mini-game folder — exactly three launcher cards (`BSOD_TETRIS.EXE`, `GYEOLHAP.EXE`, `CIPHER.EXE`); click or tap a card to run the game window |
 | `Archive` | Contact sheet of images and icons + a motion strip with the one signal (`01 halftone eye`) |
 | `CD 01` | Classic CD Player — Artist / Track dropdowns, seek slider, volume, transport buttons, 4 official streams (Apple Music / Spotify fallback) |
 | `Info` | Notepad-style spec sheet and notes |
@@ -31,48 +31,45 @@ Pure HTML + CSS + vanilla JS. No framework, no build step, no audio files hosted
 
 Also included:
 
-- **Taskbar & Start menu** — `Start` with flag mark (About, Work, Archive, CD 01, Info, Lab, BSOD Tetris.exe, Programs ▸, Signals, Contact, Reset Desktop, Shut Down…), open-window tabs, sunken tray with sound toggle and live KST clock. `Programs ▸` lists the three games: `BSOD Tetris.exe`, `GYEOLHAP.EXE`, `CIPHER.EXE`
+- **Taskbar & Start menu** — `Start` with flag mark (About, Game, Archive, CD 01, Info, Lab, BSOD Tetris.exe, Programs ▸, Signals, Contact, Reset Desktop, Shut Down…), open-window tabs, sunken tray with sound toggle and live KST clock. `Programs ▸` lists the three games: `BSOD Tetris.exe`, `GYEOLHAP.EXE`, `CIPHER.EXE`
 - **Windows** — classic 2px bevel frames, navy gradient title bars, right-hand `_ □ ×` buttons, a `File Edit View Help` strip in every window, click-to-focus, drag by the title bar, double-click the title bar to zoom, status bars
 - **BSOD_TETRIS.EXE** — binary tetris on a `#0000FF` blue screen: white `0`/`1` blocks, ghost pieces, 7 tetrominoes with wall kicks, `SCORE / LINES / LEVEL / NEXT / BEST` (best saved in `localStorage`), `11111111 → 00000000` line-clear flash, BSOD game-over screen with `[R] REBOOT / RETRY`, 8-bit square blips (respects the sound toggle), keyboard (`← → ↑ Z X ↓ Space P R`) and big touch buttons on phones; pauses when the window loses focus
-- **GYEOLHAP.EXE** — The Genius 「결! 합!」 on a 3×3 board: each card carries three attributes (shape ● ▲ ■, ink black / red / blue, ground white / silver / navy-dark). Shape ink brightens on the dark ground and red uses a hatch / blue dots for colour-blind contrast. Every round is dealt so the board holds 2–6 valid HAPs (all-same or all-different on every attribute). `HAP!` judges three selected cards (+1, logged under FOUND HAPs; wrong or repeat −1), `GYEOL!` pays +3 and clears the round only when no HAP is left (−1 and a plain `NOT GYEOL!` otherwise, no count spoiler), `HINT` blinks one card of an unfound HAP (3 per board), `NEW` re-deals; SCORE · FOUND x/y · ROUND · BEST (`localStorage`)
-- **CIPHER.EXE** — Win2K security terminal (Bulls & Cows): secret code of 4 (or 3) distinct digits, 10 tries. Each guess scores `S` (strike: digit + spot), `B` (ball: digit, wrong spot) or `OUT` (no digit matches). Desktop keyboard (`0–9`, `Backspace`, `Enter`) and a big on-screen keypad, `HINT` reveals one digit, `NEW CODE` resets, `ACCESS GRANTED` / `ACCESS DENIED` dialogs reveal the code, update `BEST` and offer a new round
+- **GYEOLHAP.EXE** — The Genius 「결! 합!」 on a 3×3 board: each card carries three attributes (shape ● ▲ ■, ink black / red / blue, ground white / silver / navy-dark). Shape ink brightens on the dark ground and red uses a hatch / blue dots for colour-blind contrast. Every round is dealt so the board holds 2–6 valid HAPs (all-same or all-different on every attribute). `HAP!` judges three selected cards — picked cards get a thick `#FFE600` frame, a black outer outline, a raised shadow and a numbered yellow badge `1 / 2 / 3`, while the rest of the board dims (+1, logged under FOUND HAPs; wrong or repeat −1), `GYEOL!` pays +3 and clears the round only when no HAP is left (−1 and a plain `NOT GYEOL!` otherwise, no count spoiler), `HINT` blinks one card of an unfound HAP (3 per board), `NEW` re-deals; SCORE · FOUND x/y · ROUND · BEST (`localStorage`)
+- **CIPHER.EXE** — Win2K security terminal (Bulls & Cows): secret code of 4 (or 3) distinct digits, 10 tries. Each guess scores `S` (strike: digit + spot), `B` (ball: digit, wrong spot) or `OUT` (no digit matches). The four digit slots are tappable buttons (tap one to move the yellow cursor frame there), the big on-screen keypad (`0–9`, `DEL`, `ENTER`) and the desktop keyboard (`0–9`, `Backspace`, `Enter`) both work, a repeated digit flashes the key and reports `ALREADY USED`, `HINT` reveals one digit, `NEW CODE` resets, `ACCESS GRANTED` / `ACCESS DENIED` dialogs reveal the code, update `BEST` and offer a new round
 - **Signal viewer** — the orb opens a Win2K window with a black CRT screen that loops `halftone-eye.gif` (`01 / 01`, no pager); the middle button pauses on the poster frame
-- **Classic icon layout** — ten icons at ~60 px (56 px on phones), straight, still (no drift), lined up in two columns on the left of the desktop and a 3-column grid at the top of the phone screen; drag any icon on desktop and the positions are saved to `localStorage`
-- **Keyboard** — `Ctrl/⌘ + 1…4` open About / Work / Archive / CD 01 · `Ctrl/⌘ + W` close · `Ctrl/⌘ + M` minimize · `Esc` closes menus & previews
-- **Mobile (≤ 768 px)** — three-column still icon grid on the original meadow photo (everything fits one screen), one-line taskbar at the bottom, a tap opens a bottom sheet
+- **Classic icon layout** — ten icons at ~60 px (56 px on phones), straight, still (no drift), in a tight top-left 2 × 5 grid on a fresh Windows 2000 desktop — column 1 `Game, Archive, CD 01, Info, Lab`, column 2 `@, orb, CRT 01, CALL, ???` (desktop padding 16 px; phone left 12 px / top 14 px, ~82 px rows); drag any icon on desktop and the positions are saved to `localStorage`
+- **Keyboard** — `Ctrl/⌘ + 1…4` open About / Game / Archive / CD 01 · `Ctrl/⌘ + W` close · `Ctrl/⌘ + M` minimize · `Esc` closes menus & previews
+- **Mobile (≤ 768 px)** — top-left 2 × 5 still icon grid (56 px) on the original meadow photo (everything fits one screen, no scroll), one-line taskbar at the bottom, a tap opens a bottom sheet
 - **Display presets** — `Lab → Bliss / Win2K Teal / CRT Phosphor` (Bliss meadow is the default; the teal and phosphor wallpapers stay as presets)
 
 ## Edit everything in one file
 
-All copy, links, projects, archive items and icon positions live in **`js/data.js`**:
+All copy, links, game cards, archive items and icon positions live in **`js/data.js`**:
 
 | Key | What it controls |
 | --- | --- |
 | `site` | Handle, location, links, About lines, About tip |
 | `desk.icons` | Desktop icons: `x`/`y` (desktop centre, 0–1 — the 2-column grid), `size`/`msize` (icon box px — 60 px desktop / 56 px phone), `app` (what opens: `orb`, or `tetris` / `cipher` / `gyeolhap`), `pixel: true` keeps a sprite crisp |
 | `gallery` | The one looping signal (`halftone-eye.gif`) — `kind` `gif`, `src`, `poster`, `title`, `note` |
-| `works` | Work cards — `title`, `year`, `blurb`, `tags`, `accent`, `preview`, `links.live`, `links.source` |
+| `games` | Game launcher cards — `title` (EXE name), `run` (app id: `tetris` / `gyeolhap` / `cipher`), `icon`, `blurb`, `tags`, `accent` |
 | `archive` | Contact sheet entries — `title` (file name), `kind`, `year`, `image`, `blurb`, optional `action` + `cta` |
 | `tracks` | CD 01 playlist — 4 songs with `youtubeId` plus `appleId` / `spotifyId` fallback embeds and external links |
 | `info` | Info window spec rows and notes |
 | `contact` | Contact heading, blurb and note |
 | `orbQuotes` | Short lines the orb says when poked |
 
-Example — swap in your own project:
+Example — the Game folder card shape:
 
 ```js
 {
-  title: "My New Project",
-  year: "2026",
-  blurb: "One line about what it does.",
-  tags: ["JS", "Canvas"],
-  accent: "#000080",
-  preview: { type: "code", url: "github.com/you/repo", code: ["hello()"] },
-  links: { live: "https://example.com/", source: "https://github.com/you/repo" }
+  title: "MYGAME.EXE",
+  run: "tetris",                       // app id the card launches
+  icon: "assets/icons/crt01.png",      // 256 px sprite shown on the card
+  accent: "#0000E8",
+  blurb: "One line about the game.",
+  tags: ["arcade"]
 }
 ```
-
-`preview.type` accepts `"web"`, `"table"`, `"code"` or `"tetris"`.
 
 ## Run locally
 
@@ -110,7 +107,7 @@ docs/preview.jpg      README preview
 - `halftone-eye.gif` is a resized, recoloured copy of the source loop; it lives in `assets/gallery/` with its poster.
 - The Bliss meadow wallpaper is the owner's own meadow photo (`IMG_4021`), cropped to 16:10 for desktop and kept full-frame for phones (WebP).
 - All other artwork in `assets/` is original — no third-party photos or copyrighted characters.
-- Icon positions, the display settings, the best scores (`tetris`, `gyeolhap`, `cipher`) and the Work grid/list choice are remembered per browser in `localStorage`. **Reset Desktop** restores everything (Bliss meadow included).
+- Icon positions, the display settings, the best scores (`tetris`, `gyeolhap`, `cipher`) are remembered per browser in `localStorage`. **Reset Desktop** restores everything (Bliss meadow included).
 - Everything runs client-side; there is no backend and no analytics.
 
 ## Links

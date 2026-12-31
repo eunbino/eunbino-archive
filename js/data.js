@@ -5,7 +5,7 @@
 
    • site      → handle, links, About lines
    • desk.icons→ desktop icons and their positions (0–1 fractions)
-   • works     → Work folder cards
+   • games     → Game folder cards (the three mini-games)
    • archive   → Archive contact sheet
    • tracks    → CD 01: 4 songs, official YouTube embeds with an
                   Apple Music / Spotify fallback (no audio hosted)
@@ -46,7 +46,7 @@ window.ARCHIVE_DATA = {
              unknown → GYEOLHAP.EXE */
   desk: {
     icons: [
-      { id: "work",    label: "Work",    icon: "assets/icons/work.png",    app: "work",     x: 0.04583, y: 0.07126, mx: 0.17, my: 0.07, size: 60, msize: 56, pixel: true },
+      { id: "work",    label: "Game",    icon: "assets/icons/work.png",    app: "work",     x: 0.04583, y: 0.07126, mx: 0.17, my: 0.07, size: 60, msize: 56, pixel: true },
       { id: "archive", label: "Archive", icon: "assets/icons/archive.png", app: "archive",  x: 0.04583, y: 0.18161, mx: 0.17, my: 0.18, size: 60, msize: 56, pixel: true },
       { id: "cd",      label: "CD 01",   icon: "assets/icons/cd.png",      app: "cd",       x: 0.04583, y: 0.29195, mx: 0.17, my: 0.29, size: 60, msize: 56, pixel: true },
       { id: "info",    label: "Info",    icon: "assets/icons/info.png",    app: "info",     x: 0.04583, y: 0.40230, mx: 0.17, my: 0.40, size: 60, msize: 56, pixel: true },
@@ -65,129 +65,35 @@ window.ARCHIVE_DATA = {
     { id: "eye", title: "halftone eye", kind: "gif", src: "assets/gallery/halftone-eye.gif", poster: "assets/gallery/halftone-eye-poster.jpg", note: "neon halftone eye loop" }
   ],
 
-  /* ── Work folder ─────────────────────────────────────────────
-     title, year, blurb, tags[], accent, preview, links{live, source} */
-  works: [
+  /* ── Game folder ─────────────────────────────────────────────
+     The three mini-games only. Each card launches its game window.
+       run   → app id opened by the card (tetris / gyeolhap / cipher)
+       icon  → game icon (same sprite as the desktop shortcut)
+       blurb → one-line description shown under the EXE name */
+  games: [
     {
-      title: "BidScope RFP Radar",
-      year: "2026",
-      blurb: "Turns a KONEPS bid notice into a one-page brief: summary, eligibility, price range. KR / EN.",
-      tags: ["JS", "HTML", "CSS"],
-      accent: "#39FF14",
-      preview: {
-        type: "web",
-        url: "eunbino.github.io/bidscope-rfp-radar",
-        leftLines: ["Read the RFP before", "you bid on it."],
-        pill: "Open the notice",
-        rows: ["Summary", "Eligibility — pass", "Price range"]
-      },
-      links: {
-        live: "https://eunbino.github.io/bidscope-rfp-radar/",
-        source: "https://github.com/eunbino/bidscope-rfp-radar"
-      }
+      title: "BSOD_TETRIS.EXE",
+      run: "tetris",
+      icon: "assets/icons/crt01.png",
+      accent: "#0000E8",
+      blurb: "Blue-screen binary tetris. Stack the 0s and 1s, clear lines before the system halts.",
+      tags: ["keyboard", "touch", "arcade"]
     },
     {
-      title: "Coldlink — Food B2B",
-      year: "2026",
-      blurb: "Order and outbound dashboard for food B2B: lots, shelf life, margin, CSV export.",
-      tags: ["HTML", "CSS", "JS"],
-      accent: "#5CEBE2",
-      preview: {
-        type: "table",
-        url: "eunbino.github.io/coldlink-food-b2b",
-        rows: [
-          ["LOT-1198", "240", "62%", "ok"],
-          ["LOT-1208", "96", "82%", "ok"],
-          ["LOT-1207", "400", "79%", "ok"],
-          ["LOT-1210", "150", "75%", "warn"]
-        ]
-      },
-      links: {
-        live: "https://eunbino.github.io/coldlink-food-b2b/",
-        source: "https://github.com/eunbino/coldlink-food-b2b"
-      }
+      title: "GYEOLHAP.EXE",
+      run: "gyeolhap",
+      icon: "assets/icons/unknown.png",
+      accent: "#008000",
+      blurb: "3×3 attribute match puzzle. Find the three cards that are all-same or all-different.",
+      tags: ["logic", "3×3", "brain"]
     },
     {
-      title: "kr-rfp-parser",
-      year: "2026",
-      blurb: "Regex parser for Korean bid notice text (KONEPS / G2B). No model, no network.",
-      tags: ["Python", "CLI"],
-      accent: "#2CE872",
-      preview: {
-        type: "code",
-        url: "github.com/eunbino/kr-rfp-parser",
-        code: [
-          "from kr_rfp_parser import parse_notice_dict",
-          "data = parse_notice_dict(text)",
-          "data[\"notice_id\"]   # \"R26BK…\"",
-          "data[\"deadline\"]    # ISO-8601"
-        ]
-      },
-      links: {
-        source: "https://github.com/eunbino/kr-rfp-parser"
-      }
-    },
-    {
-      title: "kr-biz-validator",
-      year: "2026",
-      blurb: "Korean B2B helpers: business number checksum, name dedupe, VAT split, D-day. stdlib only.",
-      tags: ["Python", "Library"],
-      accent: "#9CF2ED",
-      preview: {
-        type: "code",
-        url: "github.com/eunbino/kr-biz-validator",
-        code: [
-          "validate_business_number(\"124-81-00998\")",
-          "#  .valid      → True",
-          "#  .formatted  → \"124-81-00998\"",
-          "kr-biz-check dday 2026-12-29  # D-8"
-        ]
-      },
-      links: {
-        source: "https://github.com/eunbino/kr-biz-validator"
-      }
-    },
-    {
-      title: "py-report-automation",
-      year: "2026",
-      blurb: "Sales CSV / JSON in, Markdown or HTML report out: KPIs, splits, weekday anomalies. No pandas.",
-      tags: ["Python", "CLI"],
-      accent: "#39FF14",
-      preview: {
-        type: "code",
-        url: "eunbino.github.io/py-report-automation",
-        code: [
-          "$ python3 -m reportkit summary",
-          "$ python3 -m reportkit anomalies",
-          "  !! [high] revenue spike · 3.2× weekday median",
-          "$ python3 -m reportkit report --out report.html"
-        ]
-      },
-      links: {
-        live: "https://eunbino.github.io/py-report-automation/",
-        source: "https://github.com/eunbino/py-report-automation"
-      }
-    },
-    {
-      title: "booking-reminder-automation",
-      year: "2026",
-      blurb: "Queues confirmation, day-before, no-show and review messages for appointment shops.",
-      tags: ["Python", "Automation"],
-      accent: "#5CEBE2",
-      preview: {
-        type: "code",
-        url: "eunbino.github.io/booking-reminder-automation",
-        code: [
-          "$ python3 -m booking_reminder plan --now \"…\"",
-          "  31 bookings / 45 queued messages",
-          "  now: 5 messages ready to send",
-          "$ python3 -m booking_reminder export-dashboard"
-        ]
-      },
-      links: {
-        live: "https://eunbino.github.io/booking-reminder-automation/",
-        source: "https://github.com/eunbino/booking-reminder-automation"
-      }
+      title: "CIPHER.EXE",
+      run: "cipher",
+      icon: "assets/icons/call.png",
+      accent: "#A00000",
+      blurb: "4-digit security code deduction. Strike and ball clues, ten tries.",
+      tags: ["deduction", "4-digit", "terminal"]
     }
   ],
 
@@ -201,7 +107,7 @@ window.ARCHIVE_DATA = {
     { title: "03_vhs.webp",     kind: "webp", year: "2026", image: "assets/art/vhs-violet.webp",       blurb: "glitch pass" },
     { title: "04_thermal.webp", kind: "webp", year: "2026", image: "assets/art/thermal-chrome.webp",   blurb: "chrome, heat map" },
     { title: "05_tide.webp",    kind: "webp", year: "2026", image: "assets/art/bayer-tide.webp",       blurb: "halftone wave" },
-    { title: "06_work.png",     kind: "png",  year: "2026", image: "assets/icons/work.png",     blurb: "controller · work",             action: "work",    cta: "open Work" },
+    { title: "06_work.png",     kind: "png",  year: "2026", image: "assets/icons/work.png",     blurb: "controller · game",             action: "work",    cta: "open Game" },
     { title: "07_archive.png",  kind: "png",  year: "2026", image: "assets/icons/archive.png",  blurb: "e · archive",                   action: "archive", cta: "open Archive" },
     { title: "08_cd.png",       kind: "png",  year: "2026", image: "assets/icons/cd.png",       blurb: "4 tracks · official embeds",    action: "cd",      cta: "open CD 01" },
     { title: "09_info.png",     kind: "png",  year: "2026", image: "assets/icons/info.png",     blurb: "folder · info",                 action: "info",    cta: "open Info" },
