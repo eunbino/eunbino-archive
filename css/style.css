@@ -2483,7 +2483,7 @@ html[data-bg="phosphor"] .wallpaper::after { content: none; }
 .desk-icon.is-orb .desk-icon-img img { filter: drop-shadow(2px 2px 1px rgba(0, 0, 0, .45)); }
 .desk-icon-label {
   font-family: var(--w-ui);
-  font-size: 12px; font-weight: 400; letter-spacing: 0;
+  font-size: 13.5px; font-weight: 400; letter-spacing: 0;
   color: #FFFFFF;
   text-shadow: 1px 1px 0 #000000, -1px 1px 0 #000000, 1px -1px 0 #000000, 0 1px 0 #000000;
   background: transparent;
@@ -3118,7 +3118,7 @@ a.c-val:hover { background: #000080; color: #FFFFFF; text-decoration: none; }
 .tb-ico-shut { width: 14px; height: 14px; display: block; background: linear-gradient(#c33, #700); border: 1px solid #000; }
 .tb-ico-blank { width: 16px; height: 16px; display: block; }
 .tb-sm-lbl { flex: 1 1 auto; }
-.tb-sm-arrow { font-size: 10px; margin-left: 8px; }
+.tb-sm-arrow { flex: none; width: 0; height: 0; margin-left: 8px; font-size: 0; color: inherit; border-left: 5px solid currentColor; border-top: 4px solid transparent; border-bottom: 4px solid transparent; }
 .tb-sm-sep { height: 2px; margin: 3px 2px; border-top: 1px solid #808080; border-bottom: 1px solid #FFFFFF; }
 .tb-sm-sub {
   display: none; position: absolute; left: 100%; top: -3px; min-width: 186px; padding: 2px; z-index: 97;
@@ -3210,7 +3210,7 @@ a.c-val:hover { background: #000080; color: #FFFFFF; text-decoration: none; }
   .win-status { font-size: 10.5px; }
   .window { bottom: 34px !important; max-height: calc(100vh - 42px); }
   .window.is-max { top: 2px !important; bottom: 34px !important; }
-  .desk-icon-label { font-size: 13px; }
+  .desk-icon-label { font-size: 13.5px; }
   .viewer-wrap { padding: 4px 4px 3px; gap: 5px; }
   .v-btn { height: 34px; min-width: 42px; }
   .cd-top { gap: 8px; }
