@@ -122,15 +122,16 @@
   const START_ITEMS = [
     { app: "about",   label: "About",           key: "A", icon: "assets/icons/info.png?v=20270101" },
     { app: "work",    label: "Game",            key: "G", icon: "assets/icons/work.png" },
-    { app: "archive", label: "Archive",         key: "A", icon: "assets/icons/archive.png?v=20270101" },
+    { app: "archive", label: "Archive",         key: "A", icon: "assets/icons/archive.gif?v=20270101e" },
     { app: "cd",      label: "CD 01",           key: "C", icon: "assets/icons/cd.png?v=20270101" },
     { app: "info",    label: "Info",            key: "I", icon: "assets/icons/info.png?v=20270101" },
     { app: "lab",     label: "Lab",             key: "L", icon: "assets/icons/lab.png" },
+    { app: "rules",   label: "Rules",           icon: "assets/icons/rules.png?v=20270101e" },
     { app: "tetris",  label: "BSOD Tetris.exe", key: "T", bsod: true },
     { sep: true },
     { sub: [
         { app: "work",    label: "Game",            icon: "assets/icons/work.png" },
-        { app: "archive", label: "Archive",         icon: "assets/icons/archive.png?v=20270101" },
+        { app: "archive", label: "Archive",         icon: "assets/icons/archive.gif?v=20270101e" },
         { app: "cd",      label: "CD 01",           icon: "assets/icons/cd.png?v=20270101" },
         { app: "lab",     label: "Lab",             icon: "assets/icons/lab.png" },
         { app: "tetris",  label: "BSOD Tetris.exe", bsod: true },
@@ -371,13 +372,13 @@
   const M_CANVAS = 1360;
 
   /* Desktop: a real Windows 2000-style icon column block pinned to the
-     top-left corner — 2 columns × 5 rows, 16 px in from the edges.
-     Column 1 = Game, Archive, CD 01, Info, Lab;
-     column 2 = @, orb, CRT 01, CALL, ???.
+     top-left corner — 2 columns × 6 rows, 16 px in from the edges.
+     Column 1 = Game, ???, CD 01, Info, Lab, Rules;
+     column 2 = @, orb, CRT 01, CALL, Archive.
      Dragging an icon still pins it where it was dropped. */
-  const DESK_GRID = { padL: 26, padT: 33, gapX: 6, gapY: 2, rows: 5 };
-  /* the 5 rows sit on the pillowed glass: outer rows tuck in, the middle row bows out */
-  const DESK_ROW_BOW = [4, 1, -3, 1, 4];
+  const DESK_GRID = { padL: 26, padT: 33, gapX: 6, gapY: 2, rows: 6 };
+  /* the 6 rows sit on the pillowed glass: outer rows tuck in, the middle rows bow out */
+  const DESK_ROW_BOW = [4, 1, -2, -2, 1, 4];
 
   function layoutIcons() {
     const desk = $("#desktop");
@@ -620,7 +621,7 @@
   const APPS = {
     about:   { title: "About",   icon: "assets/icons/info.png?v=20270101",    width: 448, height: 252, anchor: "br",     build: buildAbout },
     work:    { title: "Game",    icon: "assets/icons/work.png",    width: 660, height: 364, anchor: "center", build: buildGame },
-    archive: { title: "Archive", icon: "assets/icons/archive.png?v=20270101", width: 792, height: 576, anchor: "center", build: buildArchive },
+    archive: { title: "Archive", icon: "assets/icons/archive.gif?v=20270101e", width: 792, height: 576, anchor: "center", build: buildArchive },
     cd:      { title: "CD 01",   icon: "assets/icons/cd.png?v=20270101",      width: 472, height: 512, anchor: "center", build: buildCD },
     info:    { title: "Info",    icon: "assets/icons/info.png?v=20270101",    width: 480, height: 464, anchor: "center", build: buildInfo },
     contact: { title: "Contact", icon: "assets/icons/at.png",      width: 436, height: 300, anchor: "center", build: buildContact },
@@ -628,16 +629,17 @@
     tetris:  { title: "BSOD_TETRIS.EXE", bsod: true, width: 404, height: 742, anchor: "center", build: buildTetris },
     gyeolhap: { title: "GYEOLHAP.EXE", icon: "assets/icons/unknown.png", width: 472, height: 720, anchor: "center", build: buildGyeolhap },
     cipher:  { title: "CIPHER.EXE", icon: "assets/icons/call.png",      width: 436, height: 600, anchor: "center", build: buildCipher },
-    gallery: { title: "Gallery", icon: "assets/icons/orb.png",    width: 524, height: 604, anchor: "center", build: buildViewer },
-    orb:     { title: "orb",     icon: "assets/icons/orb.png",     width: 524, height: 604, anchor: "center", build: buildViewer }
+    gallery: { title: "Gallery", icon: "assets/icons/orb.png",    width: 524, height: 676, anchor: "center", build: buildViewer },
+    orb:     { title: "orb",     icon: "assets/icons/orb.png",     width: 524, height: 588, anchor: "center", build: buildOrb },
+    rules:   { title: "Rules",   icon: "assets/icons/rules.png?v=20270101e", width: 520, height: 760, anchor: "center", build: buildRules }
   };
 
-  /* viewer windows — the orb opens the single halftone-eye signal */
-  const VIEWER_START = { gallery: 0, orb: 0 };
+  /* paged viewer (Signals) — the orb window rolls its own single signal */
+  const VIEWER_START = { gallery: 0 };
 
   const DOCK_APPS = [
     { id: "work",    label: "Game",    icon: "assets/icons/work.png" },
-    { id: "archive", label: "Archive", icon: "assets/icons/archive.png?v=20270101" },
+    { id: "archive", label: "Archive", icon: "assets/icons/archive.gif?v=20270101e" },
     { id: "cd",      label: "CD 01",   icon: "assets/icons/cd.png?v=20270101" },
     { id: "info",    label: "Info",    icon: "assets/icons/info.png?v=20270101" },
     { id: "contact", label: "Contact", icon: "assets/icons/at.png" },
@@ -854,6 +856,7 @@
     const hide = () => { if (app.status === "closed") { el.style.display = "none"; el.classList.remove("is-closing"); } };
     setTimeout(hide, 170);
     if (id === "cd") destroyEmbed(app.el);   /* unload the official embed → audio stops */
+    if (id === "orb") orb.needRoll = true;   /* next open rolls a new signal */
     if (VIEWER_START[id] != null) viewerPause(id);
     Sound.chime("close");
     if (state.focused === id) {
@@ -921,6 +924,7 @@
       }
     });
     destroyEmbed(state.apps.cd && state.apps.cd.el);
+    orb.needRoll = true;
     Object.keys(VIEWER_START).forEach((id) => viewerPause(id));
     state.focused = null;
     syncMenuBar();
@@ -1040,45 +1044,31 @@
   }
 
   /* ── Archive ───────────────────────────────────────────────── */
+  /* The Archive window is the icon sheet: the same 11 sprites that
+     sit on the desktop, nothing else. A card opens its preview. */
   function buildArchive() {
-    const items = DATA.archive.map((a, i) => {
-      const wide = /wallpaper|art\//.test(a.image || "");
-      return `
-      <button type="button" class="arch-card" data-arch="${i}">
-        <div class="arch-thumb ${wide ? "is-wide" : "is-icon"}"><img src="${esc(a.image)}" alt="" loading="lazy" draggable="false"></div>
+    const n = DATA.archive.length;
+    const items = DATA.archive.map((a, i) => `
+      <button type="button" class="arch-card is-ico" data-arch="${i}">
+        <div class="arch-thumb is-icon"><img src="${esc(a.image)}" alt="" loading="lazy" draggable="false"></div>
         <div class="arch-meta"><span class="arch-file">${esc(a.title)}</span><span class="arch-year">${esc(a.year || "")}</span></div>
         <span class="arch-note">${esc(a.blurb)}</span>
-      </button>`;
-    }).join("");
-    const motion = (DATA.gallery || []).map((g, i) => {
-      const thumb = g.kind === "gif" ? (g.poster || g.src) : g.src;
-      return `
-      <button type="button" class="motion-card" data-gi="${i}" aria-label="open ${esc(g.title)} in the viewer">
-        <span class="motion-thumb"><img src="${esc(thumb)}" alt="" loading="lazy" draggable="false"><i class="motion-tag">${g.kind === "gif" ? "GIF" : "CRT"}</i></span>
-        <span class="motion-cap"><b>${pad2(i + 1)}</b>${esc(g.title)}</span>
-      </button>`;
-    }).join("");
+      </button>`).join("");
     return `
     <div class="win-app archive-app">
       <div class="app-toolbar">
-        <span class="toolbar-title">contact sheet</span>
-        <span class="toolbar-meta">${DATA.archive.length} files</span>
-      </div>
-      <div class="motion-strip" role="group" aria-label="Motion signals">
-        <div class="motion-strip-head"><span>motion</span><em>${(DATA.gallery || []).length} signal${(DATA.gallery || []).length === 1 ? "" : "s"} · click to play</em></div>
-        <div class="motion-row">${motion}</div>
+        <span class="toolbar-title">icons</span>
+        <span class="toolbar-meta">${n} icons</span>
       </div>
       <div class="pad work-scroll">
-        <div class="arch-grid">${items}</div>
+        <div class="arch-grid arch-icons">${items}</div>
       </div>
-      <div class="win-status"><span class="ws-cell ws-grow">${DATA.archive.length} files</span><span class="ws-cell">${(DATA.gallery || []).length} signal${(DATA.gallery || []).length === 1 ? "" : "s"}</span><span class="ws-cell">contact sheet</span></div>
+      <div class="win-status"><span class="ws-cell ws-grow">${n} icons</span><span class="ws-cell">desktop sprites</span><span class="ws-cell">click to preview</span></div>
     </div>`;
   }
 
   function initArchive(el) {
     el.addEventListener("click", (e) => {
-      const m = e.target.closest(".motion-card");
-      if (m) { Sound.chime("tick"); openGalleryAt(parseInt(m.dataset.gi, 10) || 0); return; }
       const card = e.target.closest(".arch-card");
       if (!card) return;
       openLightbox(parseInt(card.dataset.arch, 10));
@@ -1536,6 +1526,55 @@
   const V_SVG_PAUSE = `<svg class="v-ic-pause" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 5.5h3.4v13H7zM13.6 5.5H17v13h-3.4z" fill="currentColor"/></svg>`;
   const V_SVG_PLAY = `<svg class="v-ic-play" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M8 5.6v12.8L19.2 12z" fill="currentColor"/></svg>`;
 
+  /* ── orb — one random signal per open ──────────────────────────
+     No pager, no timer, no counter: opening the orb rolls one of the
+     three looping gifs (never the one shown last time) and the window
+     plays just that gif until it is closed. Closing it arms the next
+     roll; minimise / restore keeps the same signal. */
+  const orb = { cur: -1, last: -1, needRoll: true };
+
+  function orbPick() {
+    const n = (DATA.gallery || []).length;
+    if (n <= 1) return n ? 0 : -1;
+    if (orb.last < 0 || orb.last >= n) return Math.floor(Math.random() * n);
+    let i = Math.floor(Math.random() * (n - 1));   /* 0 … n-2 over the rest */
+    if (i >= orb.last) i += 1;                     /* skip the last one */
+    return i;
+  }
+
+  function buildOrb() {
+    return `
+    <div class="win-app viewer-app orb-app is-gif" data-viewer="orb">
+      <div class="viewer-wrap orb-wrap">
+        <div class="viewer-screen orb-screen" role="img" aria-label="orb signal">
+          <div class="vsl is-active" data-kind="gif"><img class="orb-img" alt="" draggable="false"></div>
+        </div>
+      </div>
+      <div class="win-status viewer-status"><span class="ws-cell ws-grow" id="orbStatus">orb — signal</span><span class="ws-cell">loop</span></div>
+    </div>`;
+  }
+
+  function orbOpen(el) {
+    if (!el || !orb.needRoll) return;
+    const list = DATA.gallery || [];
+    if (!list.length) return;
+    const i = orbPick();
+    const g = list[i];
+    orb.cur = i; orb.last = i; orb.needRoll = false;
+    const im = el.querySelector(".orb-img");
+    if (im) {
+      im.removeAttribute("src");           /* restart the loop from frame 0 */
+      void im.offsetWidth;
+      im.src = g.src;
+      im.alt = g.title || "";
+    }
+    const sc = el.querySelector(".orb-screen");
+    if (sc) sc.setAttribute("aria-label", g.title || "orb signal");
+    const st = el.querySelector("#orbStatus");
+    if (st) st.textContent = "orb — " + (g.title || "");
+    el.dataset.signal = g.id || "";
+  }
+
   function buildViewer(id) {
     const list = DATA.gallery || [];
     const start = VIEWER_START[id] || 0;
@@ -1713,6 +1752,134 @@
       vs.playing = true;
       viewerGo(app.el, "gallery", i || 0);
     }
+  }
+
+  /* ── Rules — ??? (GYEOLHAP.EXE) + CALL (CIPHER.EXE) ───────────
+     A Win2K help page. The KO | EN tabs at the top swap the whole
+     guide with one tap; the language stays for the session. Copy
+     matches the games' real mechanics and on-screen labels. */
+  const rulesState = { lang: "ko" };
+  const RULES_TAG = { ko: "한국어", en: "English" };
+
+  function rulesDoc(lang) {
+    const chip = (c) => `<i class="rchip rchip-${c}" aria-hidden="true"></i>`;
+    if (lang === "ko") {
+      return `
+      <section class="rules-sec">
+        <h3 class="rules-h"><b>???</b><span>GYEOLHAP.EXE</span><em>3×3 결 맞추기</em></h3>
+        <p class="rules-p">카드 9장이 3×3으로 깔린다. 카드마다 속성 3개, 속성마다 값이 3가지.</p>
+        <dl class="rules-attrs">
+          <div><dt>모양</dt><dd>치즈버거 · 웨지감자 · 빅맥 박스</dd></div>
+          <div><dt>색</dt><dd>${chip("k")}검정 · ${chip("r")}빨강 · ${chip("b")}파랑</dd></div>
+          <div><dt>배경</dt><dd>${chip("w")}흰색 · ${chip("g")}회색 · ${chip("d")}다크</dd></div>
+        </dl>
+        <p class="rules-p rules-dim">한 판에 합은 2~6개.</p>
+        <dl class="rules-keys">
+          <div><dt>HAP!</dt><dd>3장을 골라 <b>모든 속성이 셋 다 같거나 셋 다 다르면</b> 합! → +1.<br>합이 아니거나 이미 찾은 조합이면 −1.</dd></div>
+          <div><dt>GYEOL!</dt><dd>판에 남은 합을 <b>모두 찾았을 때</b> 결! → 라운드 클리어 +3.<br>아직 합이 남아 있는데 누르면 −1.</dd></div>
+          <div><dt>HINT</dt><dd>못 찾은 합의 카드 한 장을 깜빡인다. 판마다 3번.</dd></div>
+          <div><dt>NEW</dt><dd>새 판을 돌린다.</dd></div>
+        </dl>
+        <p class="rules-foot">SCORE 점수 · FOUND 찾은/전체 · ROUND 라운드 · BEST 최고 점수</p>
+      </section>
+      <section class="rules-sec">
+        <h3 class="rules-h"><b>CALL</b><span>CIPHER.EXE</span><em>코드 해독</em></h3>
+        <p class="rules-p">숨겨진 코드는 <b>숫자 4자리</b>(0~9). 같은 숫자는 두 번 나오지 않는다. <code>3 DIGITS</code>를 누르면 3자리 코드로 바뀐다.</p>
+        <p class="rules-p">키패드나 키보드로 입력한다. 자리를 누르면 커서가 옮겨 가고, <code>DEL</code>은 지우기, <code>ENTER</code>는 제출.</p>
+        <dl class="rules-guess">
+          <div><dt>3S 1B</dt><dd><b>S</b> 스트라이크 — 숫자도 자리도 맞음<br><b>B</b> 볼 — 숫자는 맞지만 자리는 틀림</dd></div>
+          <div><dt>OUT</dt><dd>맞는 숫자가 하나도 없음</dd></div>
+          <div><dt>4S 0B</dt><dd>코드와 정확히 일치 → ACCESS GRANTED</dd></div>
+        </dl>
+        <p class="rules-p">도전 기회는 10번. 다 쓰면 ACCESS DENIED와 함께 정답이 공개된다.</p>
+        <dl class="rules-keys">
+          <div><dt>HINT</dt><dd>맞는 자리 한 곳의 숫자를 보여 준다. 코드마다 1번.</dd></div>
+          <div><dt>NEW CODE</dt><dd>새 비밀 코드를 뽑는다.</dd></div>
+          <div><dt>BEST</dt><dd>그 자리수 코드를 가장 적은 시도로 푼 기록.</dd></div>
+        </dl>
+      </section>`;
+    }
+    return `
+      <section class="rules-sec">
+        <h3 class="rules-h"><b>???</b><span>GYEOLHAP.EXE</span><em>3×3 set match</em></h3>
+        <p class="rules-p">Nine cards on a 3×3 board. Each card has three attributes, each in three values.</p>
+        <dl class="rules-attrs">
+          <div><dt>Object</dt><dd>Cheeseburger · Potato wedges · Big Mac box</dd></div>
+          <div><dt>Color</dt><dd>${chip("k")}Black · ${chip("r")}Red · ${chip("b")}Blue</dd></div>
+          <div><dt>Ground</dt><dd>${chip("w")}White · ${chip("g")}Gray · ${chip("d")}Dark</dd></div>
+        </dl>
+        <p class="rules-p rules-dim">Every board holds 2–6 HAPs.</p>
+        <dl class="rules-keys">
+          <div><dt>HAP!</dt><dd>Pick 3 cards where <b>every attribute is all the same or all different</b> → +1.<br>Not a HAP, or a set already found → −1.</dd></div>
+          <div><dt>GYEOL!</dt><dd>Once <b>every HAP on the board is found</b>, GYEOL! clears the round → +3.<br>A HAP still on the board → −1.</dd></div>
+          <div><dt>HINT</dt><dd>Blinks one card of a HAP you have not found yet. 3 per board.</dd></div>
+          <div><dt>NEW</dt><dd>Deals a new board.</dd></div>
+        </dl>
+        <p class="rules-foot">SCORE points · FOUND found/total · ROUND round · BEST top score</p>
+      </section>
+      <section class="rules-sec">
+        <h3 class="rules-h"><b>CALL</b><span>CIPHER.EXE</span><em>code breaker</em></h3>
+        <p class="rules-p">The hidden code is <b>4 digits</b> (0–9), no repeats. <code>3 DIGITS</code> switches to a 3-digit code.</p>
+        <p class="rules-p">Type on the keypad or keyboard. Tap a slot to move the cursor. <code>DEL</code> erases, <code>ENTER</code> submits.</p>
+        <dl class="rules-guess">
+          <div><dt>3S 1B</dt><dd><b>S</b> strike — right digit, right position<br><b>B</b> ball — right digit, wrong position</dd></div>
+          <div><dt>OUT</dt><dd>no digit matches at all</dd></div>
+          <div><dt>4S 0B</dt><dd>exact code → ACCESS GRANTED</dd></div>
+        </dl>
+        <p class="rules-p">Ten tries. Run out and ACCESS DENIED shows the code.</p>
+        <dl class="rules-keys">
+          <div><dt>HINT</dt><dd>Reveals the digit of one position. Once per code.</dd></div>
+          <div><dt>NEW CODE</dt><dd>Rolls a new secret code.</dd></div>
+          <div><dt>BEST</dt><dd>Fewest tries to crack a code of that length.</dd></div>
+        </dl>
+      </section>`;
+  }
+
+  function buildRules() {
+    const lang = rulesState.lang === "en" ? "en" : "ko";
+    return `
+    <div class="win-app rules-app" data-lang="${lang}">
+      <div class="rules-bar">
+        <span class="rules-bar-t">RULES.TXT<span>??? · CALL</span></span>
+        <div class="rules-tabs" role="tablist" aria-label="Language">
+          <button type="button" class="rules-tab${lang === "ko" ? " is-active" : ""}" role="tab" data-rlang="ko" aria-selected="${lang === "ko" ? "true" : "false"}">KO</button>
+          <button type="button" class="rules-tab${lang === "en" ? " is-active" : ""}" role="tab" data-rlang="en" aria-selected="${lang === "en" ? "true" : "false"}">EN</button>
+        </div>
+      </div>
+      <div class="rules-scroll">
+        <article class="rules-doc" data-rlang="ko"${lang === "ko" ? "" : " hidden"}>${rulesDoc("ko")}</article>
+        <article class="rules-doc" data-rlang="en"${lang === "en" ? "" : " hidden"}>${rulesDoc("en")}</article>
+      </div>
+      <div class="win-status"><span class="ws-cell ws-grow">RULES.TXT — ??? · CALL</span><span class="ws-cell" id="rulesLang">${lang.toUpperCase()} · ${RULES_TAG[lang]}</span></div>
+    </div>`;
+  }
+
+  function rulesSetLang(el, lang, quiet) {
+    if (!el) return;
+    const want = lang === "en" ? "en" : "ko";
+    rulesState.lang = want;
+    el.dataset.lang = want;
+    el.querySelectorAll(".rules-tab").forEach((b) => {
+      const on = b.dataset.rlang === want;
+      b.classList.toggle("is-active", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    el.querySelectorAll(".rules-doc").forEach((d) => { d.hidden = d.dataset.rlang !== want; });
+    const cell = el.querySelector("#rulesLang");
+    if (cell) cell.textContent = want.toUpperCase() + " · " + RULES_TAG[want];
+    const sc = el.querySelector(".rules-scroll");
+    if (sc) sc.scrollTop = 0;
+    if (!quiet) Sound.chime("tick");
+  }
+
+  function initRules(el) {
+    wireTap(el, (target) => {
+      const tab = target.closest(".rules-tab");
+      if (!tab) return false;
+      if (tab.dataset.rlang !== rulesState.lang) rulesSetLang(el, tab.dataset.rlang);
+      return true;
+    });
+    rulesSetLang(el, rulesState.lang, true);
   }
 
   /* ── Info ──────────────────────────────────────────────────── */
@@ -3229,8 +3396,8 @@
     tetris: initTetris,
     gyeolhap: initGyeolhap,
     cipher: initCipher,
-    gallery: initViewer,
-    orb: initViewer
+    rules: initRules,
+    gallery: initViewer
   };
   const AFTER_OPEN = {
     cd: (el) => { if (!el.querySelector("#cdEmbedHost").firstChild) mountStream(el, false); updateCDUI(el); },
@@ -3239,7 +3406,7 @@
     gyeolhap: gyeolhapOpen,
     cipher: cipherOpen,
     gallery: viewerResume,
-    orb: viewerResume
+    orb: orbOpen
   };
 
   /* ══════════════════════════════════════════════════════════════

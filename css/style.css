@@ -3980,3 +3980,121 @@ html, body { background: #04070a; }
 @media (prefers-reduced-motion: reduce) {
   .crt-noise, .crt-flick { animation: none; }
 }
+
+/* ══════════════════════════════════════════════════════════════════
+   17. RULES.TXT · ORB RANDOM SIGNAL · ICON-ONLY ARCHIVE (2027-01-01)
+   - Rules window: Win2K help page with KO | EN tabs
+   - orb: one random looping gif per open (contain, centred, no crop)
+   - Archive window: the 11 desktop icon sprites only
+   - desktop: 11th icon (Rules) joins the 2-column grid
+   ══════════════════════════════════════════════════════════════════ */
+
+/* ── Rules window ── */
+.rules-app { background: #C0C0C0; }
+.rules-bar {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 8px;
+  padding: 5px 6px 5px 8px; background: #C0C0C0;
+  border-bottom: 1px solid #808080; box-shadow: 0 1px 0 #FFFFFF;
+}
+.rules-bar-t { font: 700 12px var(--w-ui); color: #000; white-space: nowrap; }
+.rules-bar-t span { margin-left: 6px; font-weight: 400; color: #404040; font-family: var(--w-mono); font-size: 11px; }
+.rules-tabs { margin-left: auto; display: flex; gap: 2px; }
+.rules-tab {
+  height: 24px; min-width: 46px; padding: 0 10px; cursor: pointer;
+  background: #C0C0C0; color: #000;
+  border: 1px solid; border-color: #FFFFFF #404040 #404040 #FFFFFF;
+  box-shadow: inset 1px 1px 0 #FFFFFF, inset -1px -1px 0 #808080;
+  font: 700 11.5px var(--w-ui); letter-spacing: .04em; text-align: center;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.rules-tab:hover { background: #D4D0C8; }
+.rules-tab.is-active {
+  background: #000080; color: #FFFFFF;
+  border-color: #404040 #FFFFFF #FFFFFF #404040;
+  box-shadow: inset 1px 1px 0 #000040, inset 2px 2px 0 #000030;
+}
+.rules-tab.is-active:hover { background: #000080; }
+.rules-tab.is-down, .rules-tab:active { transform: translate(1px, 1px); }
+.rules-tab:focus-visible { outline: 1px dotted #000; outline-offset: -4px; }
+.rules-scroll {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 4px;
+  background: #FFFFFF;
+  border: 1px solid; border-color: #808080 #FFFFFF #FFFFFF #808080;
+  box-shadow: inset 1px 1px 0 #404040;
+  -webkit-overflow-scrolling: touch;
+}
+.rules-doc { padding: 9px 11px 11px; color: #000; font: 12.5px/1.45 var(--w-ui); }
+.rules-doc[hidden] { display: none; }
+.rules-sec + .rules-sec { margin-top: 11px; padding-top: 10px; border-top: 1px solid #808080; }
+.rules-h { display: flex; align-items: baseline; gap: 8px; margin: 0; padding: 3px 7px 4px; background: #000080; color: #FFFFFF; }
+.rules-h b { font: 700 13px/1.3 var(--w-mono); letter-spacing: .04em; }
+.rules-h span { font: 700 11.5px/1.3 var(--w-ui); color: #BFD0F4; }
+.rules-h em { margin-left: auto; font: 400 11px/1.3 var(--w-ui); font-style: normal; color: #FFFFFF; white-space: nowrap; }
+.rules-p { margin: 5px 0 0; }
+.rules-dim { color: #404040; }
+.rules-doc code {
+  font: 700 11px var(--w-mono); padding: 0 3px; margin: 0 1px;
+  background: #EFEFEF; border: 1px solid #808080; color: #000; white-space: nowrap;
+}
+.rules-attrs, .rules-keys, .rules-guess { margin: 4px 0 0; padding: 0; }
+.rules-attrs > div, .rules-keys > div, .rules-guess > div {
+  display: flex; align-items: baseline; gap: 8px; padding: 2px 0;
+  border-top: 1px dotted #C8C8C8;
+}
+.rules-attrs > div:first-child, .rules-keys > div:first-child, .rules-guess > div:first-child { border-top: 0; }
+.rules-attrs dt, .rules-keys dt, .rules-guess dt { flex: 0 0 62px; margin: 0; font: 700 11.5px/1.55 var(--w-ui); color: #000080; }
+.rules-keys dt, .rules-guess dt { flex-basis: 74px; font-family: var(--w-mono); font-size: 11px; letter-spacing: .01em; }
+.rules-attrs dd, .rules-keys dd, .rules-guess dd { flex: 1 1 auto; min-width: 0; margin: 0; }
+.rules-keys dd b, .rules-guess dd b { color: #000080; }
+.rules-foot { margin: 6px 0 0; padding-top: 5px; border-top: 1px dotted #A0A0A0; font: 10.5px/1.5 var(--w-ui); color: #404040; }
+.rchip { display: inline-block; width: 10px; height: 10px; margin-right: 3px; vertical-align: -1px; border: 1px solid #000000; }
+.rchip-k { background: #15171C; border-color: #808080; }
+.rchip-r { background: #F02222; }
+.rchip-b { background: #1E5EFF; }
+.rchip-w { background: #FFFFFF; }
+.rchip-g { background: #8E949E; }
+.rchip-d { background: #161A22; border-color: #8E949E; }
+
+/* ── orb: one signal, clean screen ── */
+.orb-app .viewer-wrap { padding: 10px; gap: 0; }
+.orb-app .viewer-screen { cursor: default; background: #000000; box-shadow: 0 0 0 1px #000000, inset 0 0 20px rgba(0, 0, 0, .85); }
+.orb-app .vsl { position: absolute; inset: 0; background: #000000; }
+.orb-app .vsl.is-active { display: block; }
+.orb-app .vsl img {
+  display: block; width: 100%; height: 100%;
+  object-fit: contain; object-position: 50% 50%;
+  background: #000000; animation: none !important;
+}
+/* gif signals are never cropped: contain + still (no drift / flick) */
+.viewer-app.is-gif .vsl.is-active img { object-fit: contain; }
+.viewer-app.is-gif .vsl.is-active.is-run img { animation: none; }
+
+/* ── Archive: the icon sheet only ── */
+.arch-icons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start; }
+.arch-icons .arch-card { padding: 0; gap: 0; }
+.arch-icons .arch-thumb { aspect-ratio: auto; height: 90px; display: grid; place-items: center; background: #FFFFFF; border-bottom: 1px solid #D4D0C8; }
+.arch-icons .arch-thumb img { width: 84px; height: 84px; object-fit: contain; padding: 0; filter: drop-shadow(1px 1px 0 rgba(0, 0, 0, .35)); image-rendering: auto; }
+.arch-icons .arch-meta { padding: 4px 6px 0; font-size: 10.5px; }
+.arch-icons .arch-note { padding: 1px 6px 6px; font-size: 10px; line-height: 1.35; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+@media (max-width: 768px) {
+  /* 11th icon: Rules takes the 6th row, left column */
+  .desk-icon[data-id="rules"] { order: 11; --row-dx: 2px; }
+  .rules-doc { padding: 9px 10px 13px; }
+  .rules-tab { height: 32px; min-width: 56px; font-size: 12px; }
+  .rules-bar { padding: 5px 8px; }
+  .rules-attrs dt { flex-basis: 46px; }
+  .rules-keys dt, .rules-guess dt { flex-basis: 70px; }
+  .arch-icons { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .arch-icons .arch-thumb { height: 74px; }
+  .arch-icons .arch-thumb img { width: 66px; height: 66px; }
+  .arch-icons .arch-year { display: none; }
+  .arch-icons .arch-note { font-size: 9.5px; }
+  .orb-app .viewer-wrap { padding: 8px; }
+}
+
+/* tiny phones (≤ 340 px wide): lift the icon grid a little so the 6th row
+   (Rules) stays above the curved taskbar without scrolling */
+@media (max-width: 340px) {
+  .desktop { padding-top: 16px; }
+}

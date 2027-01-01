@@ -30,39 +30,47 @@ window.ARCHIVE_DATA = {
   },
 
   /* ── Desktop icons ───────────────────────────────────────────
-     Ten classic Windows 2000 icons, lined up in two straight
-     columns on the left (col 1 = items 1–5, col 2 = items 6–10).
+     Eleven classic Windows 2000 icons, lined up in two straight
+     columns on the left (col 1 = items 1–6, col 2 = items 7–11).
      x / y   are CENTRE positions as fractions of the desktop area
-             (1440×870 desktop → 66 px / 164 px columns, 62→446 rows).
+             (1440×837 desktop → 70 px / 166 px columns, 6 rows).
      mx / my are unused on phones (the 3-column grid is CSS).
      size  → icon box on desktop (60 px) · msize → on phones (56 px).
              Classic small icons, straight, still — no float.
      Dragging saves the desktop layout to localStorage.
      pixel = true keeps the cut-out sprite crisp (image-rendering).
      app → the program that opens:
-             orb     halftone-eye loop
+             orb     one of three gallery signals, at random
              crt01 → BSOD_TETRIS.EXE
              call  → CIPHER.EXE
-             unknown → GYEOLHAP.EXE */
+             unknown → GYEOLHAP.EXE
+             rules   → RULES.TXT (??? / CALL rules, ko · en) */
   desk: {
     icons: [
       { id: "work",    label: "Game",    icon: "assets/icons/work.png",    app: "work",     x: 0.04583, y: 0.07126, mx: 0.17, my: 0.07, size: 60, msize: 56, pixel: true },
       { id: "unknown", label: "???",     icon: "assets/icons/unknown.png", app: "gyeolhap", x: 0.04583, y: 0.18161, mx: 0.17, my: 0.18, size: 60, msize: 56 },
-      { id: "cd",      label: "CD 01",   icon: "assets/icons/cd.png?v=20270101",      app: "cd",       x: 0.04583, y: 0.29195, mx: 0.17, my: 0.29, size: 60, msize: 56, pixel: true },
-      { id: "info",    label: "Info",    icon: "assets/icons/info.png?v=20270101",    app: "info",     x: 0.04583, y: 0.40230, mx: 0.17, my: 0.40, size: 60, msize: 56, pixel: true },
-      { id: "lab",     label: "Lab",     icon: "assets/icons/lab.png",     app: "lab",      x: 0.04583, y: 0.51264, mx: 0.17, my: 0.51, size: 60, msize: 56, pixel: true },
+      { id: "cd",      label: "CD 01",   icon: "assets/icons/cd.png?v=20270101",      app: "cd",       x: 0.04583, y: 0.29196, mx: 0.17, my: 0.29, size: 60, msize: 56, pixel: true },
+      { id: "info",    label: "Info",    icon: "assets/icons/info.png?v=20270101",    app: "info",     x: 0.04583, y: 0.40231, mx: 0.17, my: 0.40, size: 60, msize: 56, pixel: true },
+      { id: "lab",     label: "Lab",     icon: "assets/icons/lab.png",     app: "lab",      x: 0.04583, y: 0.51266, mx: 0.17, my: 0.51, size: 60, msize: 56, pixel: true },
+      { id: "rules",   label: "Rules",   icon: "assets/icons/rules.png?v=20270101e", app: "rules",   x: 0.04583, y: 0.62301, mx: 0.17, my: 0.62, size: 60, msize: 56 },
       { id: "contact", label: "@",       icon: "assets/icons/at.png",      app: "contact",  x: 0.11389, y: 0.07126, mx: 0.50, my: 0.07, size: 60, msize: 56, pixel: true },
       { id: "orb",     label: "orb",     icon: "assets/icons/orb.png",     app: "orb",      x: 0.11389, y: 0.18161, mx: 0.50, my: 0.18, size: 60, msize: 56, pixel: true },
-      { id: "crt01",   label: "CRT 01",  icon: "assets/icons/crt01.png",  app: "tetris",   x: 0.11389, y: 0.29195, mx: 0.50, my: 0.29, size: 60, msize: 56 },
-      { id: "call",    label: "CALL",    icon: "assets/icons/call.png",   app: "cipher",   x: 0.11389, y: 0.40230, mx: 0.50, my: 0.40, size: 60, msize: 56 },
-      { id: "archive", label: "Archive", icon: "assets/icons/archive.png?v=20270101", app: "archive",  x: 0.11389, y: 0.51264, mx: 0.50, my: 0.51, size: 60, msize: 56, pixel: true }
+      { id: "crt01",   label: "CRT 01",  icon: "assets/icons/crt01.png",  app: "tetris",   x: 0.11389, y: 0.29196, mx: 0.50, my: 0.29, size: 60, msize: 56 },
+      { id: "call",    label: "CALL",    icon: "assets/icons/call.png",   app: "cipher",   x: 0.11389, y: 0.40231, mx: 0.50, my: 0.40, size: 60, msize: 56 },
+      { id: "archive", label: "Archive", icon: "assets/icons/archive.gif?v=20270101e", app: "archive", x: 0.11389, y: 0.51266, mx: 0.50, my: 0.51, size: 60, msize: 56, pixel: true }
     ]
   },
 
-  /* ── Motion gallery ──────────────────────────────────────────
-     The orb viewer plays one looping signal: halftone-eye.gif. */
+  /* ── Signals (orb + gallery) ─────────────────────────────────
+     Three looping gifs. `orb` rolls one at random on every open and
+     loops just that one until the window is closed; the Signals
+     window (Start ▸ Signals, Lab feed) pages through all three.
+       src    → the animated gif
+       poster → still frame shown while paused / as a thumbnail */
   gallery: [
-    { id: "eye", title: "halftone eye", kind: "gif", src: "assets/gallery/halftone-eye.gif", poster: "assets/gallery/halftone-eye-poster.jpg", note: "neon halftone eye loop" }
+    { id: "glitch-figure",  title: "glitch figure",  kind: "gif", src: "assets/gallery/glitch-figure.gif",  poster: "assets/gallery/glitch-figure-poster.jpg",  note: "green scan glitch · 3 s loop" },
+    { id: "color-bars",     title: "color bars",     kind: "gif", src: "assets/gallery/color-bars.gif",     poster: "assets/gallery/color-bars-poster.jpg",     note: "face · bars · black · 3 s loop" },
+    { id: "noise-portrait", title: "noise portrait", kind: "gif", src: "assets/gallery/noise-portrait.gif", poster: "assets/gallery/noise-portrait-poster.jpg", note: "static face · 0.24 s loop" }
   ],
 
   /* ── Game folder ─────────────────────────────────────────────
@@ -98,26 +106,23 @@ window.ARCHIVE_DATA = {
   ],
 
   /* ── Archive contact sheet ───────────────────────────────────
+     The Archive window shows the desktop icons only — the same 11
+     sprites that sit on the desktop, in the desktop's row order.
      title = file name shown under the thumbnail
-     kind  = file type tag · blurb = one short note
-     action (optional) opens an app on the desktop. */
+     kind  = png | gif · year = sprite size
+     action (optional) opens the app the icon stands for. */
   archive: [
-    { title: "01_mercury.webp", kind: "webp", year: "2026", image: "assets/wallpaper-acid.webp",      blurb: "desktop wallpaper" },
-    { title: "02_rings.webp",   kind: "webp", year: "2026", image: "assets/art/acid-rings.webp",       blurb: "dither test" },
-    { title: "03_vhs.webp",     kind: "webp", year: "2026", image: "assets/art/vhs-violet.webp",       blurb: "glitch pass" },
-    { title: "04_thermal.webp", kind: "webp", year: "2026", image: "assets/art/thermal-chrome.webp",   blurb: "chrome, heat map" },
-    { title: "05_tide.webp",    kind: "webp", year: "2026", image: "assets/art/bayer-tide.webp",       blurb: "halftone wave" },
-    { title: "06_work.png",     kind: "png",  year: "2026", image: "assets/icons/work.png",     blurb: "controller · game",             action: "work",    cta: "open Game" },
-    { title: "07_archive.png",  kind: "png",  year: "2026", image: "assets/icons/archive.png?v=20270101",  blurb: "green pixel dino · archive",    action: "archive", cta: "open Archive" },
-    { title: "08_cd.png",       kind: "png",  year: "2026", image: "assets/icons/cd.png?v=20270101",       blurb: "4 tracks · official embeds",    action: "cd",      cta: "open CD 01" },
-    { title: "09_info.png",     kind: "png",  year: "2026", image: "assets/icons/info.png?v=20270101",     blurb: "pixel brain · info",            action: "info",    cta: "open Info" },
-    { title: "10_at.png",       kind: "png",  year: "2026", image: "assets/icons/at.png",       blurb: "neon ring · contact",           action: "contact", cta: "open Contact" },
-    { title: "11_orb.png",      kind: "png",  year: "2026", image: "assets/icons/orb.png",      blurb: "eye · orb",                     action: "orb",     cta: "open orb" },
-    { title: "12_lab.png",      kind: "png",  year: "2026", image: "assets/icons/lab.png",      blurb: "crt desktop · lab",             action: "lab",     cta: "open Lab" },
-    { title: "13_crt01.png",    kind: "png",  year: "2026", image: "assets/icons/crt01.png",    blurb: "game crt monitor",              action: "tetris",   cta: "run BSOD_TETRIS.EXE" },
-    { title: "14_call.png",     kind: "png",  year: "2026", image: "assets/icons/call.png",     blurb: "flip phone · cipher",           action: "cipher",   cta: "run CIPHER.EXE" },
-    { title: "15_unknown.png",  kind: "png",  year: "2026", image: "assets/icons/unknown.png",  blurb: "red ??? · gyeolhap",            action: "gyeolhap", cta: "run GYEOLHAP.EXE" },
-    { title: "16_halftone-eye.gif", kind: "gif", year: "2026", image: "assets/gallery/halftone-eye-poster.jpg", blurb: "loop · halftone eye", action: "orb", cta: "open orb" }
+    { title: "01_game.png",    kind: "png", year: "256px", image: "assets/icons/work.png",    blurb: "controller · opens Game",        action: "work",     cta: "open Game" },
+    { title: "02_at.png",      kind: "png", year: "256px", image: "assets/icons/at.png",      blurb: "smiley · opens Contact",         action: "contact",  cta: "open Contact" },
+    { title: "03_unknown.png", kind: "png", year: "256px", image: "assets/icons/unknown.png", blurb: "red ??? · runs GYEOLHAP.EXE",    action: "gyeolhap", cta: "run GYEOLHAP.EXE" },
+    { title: "04_orb.png",     kind: "png", year: "256px", image: "assets/icons/orb.png",     blurb: "pixel eye · opens orb",          action: "orb",      cta: "open orb" },
+    { title: "05_cd.png",      kind: "png", year: "256px", image: "assets/icons/cd.png?v=20270101",      blurb: "chrome disc · opens CD 01",      action: "cd",       cta: "open CD 01" },
+    { title: "06_crt01.png",   kind: "png", year: "256px", image: "assets/icons/crt01.png",   blurb: "crt monitor · BSOD_TETRIS.EXE",  action: "tetris",   cta: "run BSOD_TETRIS.EXE" },
+    { title: "07_info.png",    kind: "png", year: "256px", image: "assets/icons/info.png?v=20270101",    blurb: "pixel brain · system info",      action: "info",     cta: "open Info" },
+    { title: "08_call.png",    kind: "png", year: "256px", image: "assets/icons/call.png",    blurb: "flip phone · runs CIPHER.EXE",   action: "cipher",   cta: "run CIPHER.EXE" },
+    { title: "09_lab.png",     kind: "png", year: "256px", image: "assets/icons/lab.png",     blurb: "crt desktop · display lab",      action: "lab",      cta: "open Lab" },
+    { title: "10_archive.gif", kind: "gif", year: "192px", image: "assets/icons/archive.gif?v=20270101e", blurb: "head loop · opens Archive",   action: "archive",  cta: "open Archive" },
+    { title: "11_rules.png",   kind: "png", year: "256px", image: "assets/icons/rules.png?v=20270101e",  blurb: "scientist · opens Rules",     action: "rules",    cta: "open Rules" }
   ],
 
   /* ── CD 01 tracks ─────────────────────────────────────────────
@@ -182,15 +187,15 @@ window.ARCHIVE_DATA = {
       ["what",   "personal web archive"],
       ["stack",  "html · css · js — no build step"],
       ["content","js/data.js"],
-      ["icons",  "10 hand-cut 256px png"],
+      ["icons",  "11 desktop icons · 256px png + 1 gif"],
       ["host",   "github pages"],
       ["source", "github.com/eunbino"]
     ],
     notes: [
-      ["dec 2026", "ten icons cut out of photos — controller, pixel dino, eye, neon ring, bomb, brain, lab, crt, phone, ???"],
-      ["dec 2026", "six signals: two loops, four stills under crt motion"],
+      ["dec 2026", "icons cut out of photos — controller, smiley, bomb, brain, lab, crt, phone, red ???, pixel eye"],
       ["dec 2026", "cd 01: four tracks, official embeds only"],
-      ["dec 2026", "site up"]
+      ["jan 2027", "archive icon → animated low-poly head loop · new rules icon (scientist) → ??? / CALL guide in ko · en"],
+      ["jan 2027", "orb → one of three signals at random per open · archive → the eleven icons only"]
     ]
   },
 
