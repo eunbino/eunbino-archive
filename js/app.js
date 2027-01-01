@@ -24,6 +24,59 @@
   const isMobile = () => window.matchMedia("(max-width: 768px)").matches;
   const coarse = () => window.matchMedia("(hover: none), (pointer: coarse)").matches;
 
+  /* iOS-safe tap activation. Safari on iPhone sometimes drops the synthetic
+     click for taps inside transformed / scrolling layers, and a tap that
+     opens a window in the pointerdown handler never delivers the click to
+     the button at all. So a touch/pen tap is committed on pointerup when the
+     finger stayed on the same control (no scroll), and the click that may
+     follow is ignored so nothing fires twice. Mouse and keyboard still go
+     through click. `act(target)` returns truthy when it handled the tap. */
+  /* the synthetic click that follows a tap already committed on pointerup is
+     swallowed once at the capture phase — the tap may have just opened a
+     window or re-rendered the keypad under the finger, so that late click
+     would otherwise land on a different control (a card, a tile, a key). */
+  let tapSwallow = 0, tapSwallowTimer = 0;
+  document.addEventListener("click", (e) => {
+    if (tapSwallow > 0) { tapSwallow -= 1; e.stopPropagation(); e.preventDefault(); }
+  }, true);
+  function swallowTapClick() {
+    tapSwallow = 1;
+    clearTimeout(tapSwallowTimer);
+    tapSwallowTimer = setTimeout(() => { tapSwallow = 0; }, 420);
+  }
+
+  function wireTap(root, act) {
+    let id = null, sx = 0, sy = 0, st = 0, down = null, moved = false;
+    const pick = (t) => (t && t.closest ? t.closest("button, [data-run]") : null);
+    root.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse") return;
+      id = e.pointerId; sx = e.clientX; sy = e.clientY; st = Date.now(); moved = false;
+      down = pick(e.target);
+    });
+    root.addEventListener("pointermove", (e) => {
+      if (e.pointerId !== id) return;
+      if (Math.abs(e.clientX - sx) > 12 || Math.abs(e.clientY - sy) > 12) moved = true;
+    });
+    root.addEventListener("pointerup", (e) => {
+      if (e.pointerId !== id) return;
+      const t0 = down;
+      const ok = !moved && Date.now() - st <= 900;
+      id = null; down = null;
+      if (!t0 || !ok || !t0.isConnected) return;
+      const up = pick(document.elementFromPoint(e.clientX, e.clientY) || e.target);
+      if (up !== t0) return;
+      let handled = false;
+      try { handled = act(t0, e); } catch (err) { /* never leave the tap dead */ }
+      if (handled) swallowTapClick();
+    });
+    root.addEventListener("pointercancel", () => { id = null; down = null; moved = true; });
+    root.addEventListener("click", (e) => {
+      /* only keyboard / programmatic clicks get here — taps were committed
+         on pointerup and their follow-up click was swallowed above */
+      try { act(e.target, e); } catch (err) {}
+    });
+  }
+
   const LS = {
     pos: "eunbino.archive.positions.v2",   /* v2: Win2K classic 2-column icon grid */
     lab: "eunbino.archive.lab.v4",        /* v4: Windows 2000 Bliss meadow default (teal / phosphor in Lab) */
@@ -142,6 +195,7 @@
       return `<button type="button" class="tb-task${active ? " is-active" : ""}${app.status === "minimized" ? " is-min" : ""}" data-app="${id}" aria-pressed="${active ? "true" : "false"}" title="${esc(def.title)}">
         <span class="tb-task-ic" aria-hidden="true">${ico}</span><span class="tb-task-txt">${esc(def.title)}</span></button>`;
     }).join("");
+    layoutTaskbar(crtMetrics());
   }
 
   function initTaskbar() {
@@ -321,7 +375,9 @@
      Column 1 = Game, Archive, CD 01, Info, Lab;
      column 2 = @, orb, CRT 01, CALL, ???.
      Dragging an icon still pins it where it was dropped. */
-  const DESK_GRID = { padL: 26, padT: 24, gapX: 6, gapY: 2, rows: 5 };
+  const DESK_GRID = { padL: 26, padT: 33, gapX: 6, gapY: 2, rows: 5 };
+  /* the 5 rows sit on the pillowed glass: outer rows tuck in, the middle row bows out */
+  const DESK_ROW_BOW = [4, 1, -3, 1, 4];
 
   function layoutIcons() {
     const desk = $("#desktop");
@@ -353,7 +409,7 @@
       } else {
         const col = Math.floor(idx / DESK_GRID.rows);
         const row = idx % DESK_GRID.rows;
-        cx = DESK_GRID.padL + col * (colW + DESK_GRID.gapX) + w / 2;
+        cx = DESK_GRID.padL + col * (colW + DESK_GRID.gapX) + w / 2 + (DESK_ROW_BOW[row] || 0);
         cy = DESK_GRID.padT + row * (rowH + DESK_GRID.gapY) + h / 2;
       }
       return { btn, w, h, cx, cy };
@@ -414,11 +470,11 @@
 
     if (isMobile()) {
       /* phones: native tap + native vertical scroll (no drag, no preventDefault) */
-      btn.addEventListener("click", (e) => {
-        e.preventDefault();
+      wireTap(btn, () => {
         selectIcon(btn);
         Sound.chime("tick");
         activateIcon(icon);
+        return true;
       });
       btn.addEventListener("keydown", (e) => {
         if (e.key === "Enter" || e.key === " ") {
@@ -2484,6 +2540,16 @@
   const GH_COLOR_NAME = ["black", "red", "blue"];
   const GH_BG_NAME = ["white", "silver", "dark"];
   const GH_GLYPH = ["●", "▲", "■"];
+  /* the three shapes are low-poly objects (SVG glyphs stay only as log marks):
+     circle → cheeseburger · triangle → banana peel · square → Big Mac box.
+     The ink colour is painted over each object as coloured light (see
+     .gh-tint in style.css): absorbed (multiply) on light grounds, emitted
+     (screen) on the dark ground. */
+  const GH_OBJ = [
+    { id: "burger", name: "cheeseburger", src: "assets/games/gyeolhap/burger.png" },
+    { id: "banana", name: "banana peel",  src: "assets/games/gyeolhap/banana.png" },
+    { id: "bigmac", name: "Big Mac box",  src: "assets/games/gyeolhap/bigmac.png" }
+  ];
   const GH_KEY = ["K", "R", "B"];      /* ink: black · red · blue */
   const GH_BGKEY = ["W", "S", "D"];    /* ground: white · silver · dark */
   /* shape ink per ground: light grounds use the pure colour, the dark
@@ -2500,7 +2566,7 @@
     hintTimer: 0
   };
 
-  function ghSound(kind) { if (Sound && typeof Sound.game === "function") Sound.game(kind); }
+  function ghSound(kind) { try { if (Sound && typeof Sound.game === "function") Sound.game(kind); } catch (e) {} }
   function ghBestLoad() { try { return parseInt(localStorage.getItem(LS.gyeolBest) || "0", 10) || 0; } catch (e) { return 0; } }
   function ghBestSave(v) { try { localStorage.setItem(LS.gyeolBest, String(v)); } catch (e) {} }
   function ghSaveBestIf() { if (gh.score > gh.best) { gh.best = gh.score; ghBestSave(gh.best); } }
@@ -2534,23 +2600,13 @@
   }
 
   function ghTileHTML(card, i) {
-    const patId = card.c === 1 ? (card.b === 2 ? "ghHatchD" : "ghHatchL")
-                : card.c === 2 ? (card.b === 2 ? "ghDotsD" : "ghDotsL") : "";
-    const fill = GH_FG[card.b][card.c];
-    const stroke = card.b === 2 ? ' stroke="#FFFFFF" stroke-width="2.4" stroke-opacity=".6"' : "";
-    const over = patId ? ` fill="url(#${patId})"` : "";
-    let shape;
-    if (card.s === 0) {
-      shape = `<circle cx="50" cy="50" r="33" fill="${fill}"${stroke}/>` + (patId ? `<circle cx="50" cy="50" r="33"${over}/>` : "");
-    } else if (card.s === 1) {
-      const tri = `M50 11 L88 85 L12 85 Z`;
-      shape = `<path d="${tri}" fill="${fill}" stroke-linejoin="round"${stroke}/>` + (patId ? `<path d="${tri}"${over}/>` : "");
-    } else {
-      shape = `<rect x="17" y="17" width="66" height="66" rx="3" fill="${fill}"${stroke}/>` + (patId ? `<rect x="17" y="17" width="66" height="66" rx="3"${over}/>` : "");
-    }
-    const label = `row ${Math.floor(i / 3) + 1}, column ${(i % 3) + 1}: ${GH_SHAPE_NAME[card.s]} shape, ${GH_COLOR_NAME[card.c]} on ${GH_BG_NAME[card.b]}`;
-    return `<button type="button" class="gh-tile gh-bg-${card.b}" data-i="${i}" data-card="${card.s},${card.c},${card.b}" aria-pressed="false" aria-label="${label}">
-      <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">${shape}</svg>
+    const obj = GH_OBJ[card.s];
+    const label = `row ${Math.floor(i / 3) + 1}, column ${(i % 3) + 1}: ${GH_SHAPE_NAME[card.s]} (${obj.name}), ${GH_COLOR_NAME[card.c]} light on ${GH_BG_NAME[card.b]}`;
+    return `<button type="button" class="gh-tile gh-bg-${card.b} gh-ink-${card.c}" data-i="${i}" data-card="${card.s},${card.c},${card.b}" data-obj="${obj.id}" aria-pressed="false" aria-label="${label}">
+      <span class="gh-art" aria-hidden="true">
+        <img class="gh-obj" src="${obj.src}" alt="" draggable="false">
+        <span class="gh-tint"></span>
+      </span>
       <span class="gh-selnum" aria-hidden="true"></span>
       <span class="gh-mark" aria-hidden="true">✓</span>
     </button>`;
@@ -2568,12 +2624,7 @@
       <div class="gh-stage">
         <div class="gh-board-wrap">
           <div class="gh-board" id="ghBoard" role="group" aria-label="3 by 3 card board"></div>
-          <svg class="gh-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
-            <pattern id="ghHatchL" patternUnits="userSpaceOnUse" width="11" height="11" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="11" stroke="#FFFFFF" stroke-width="3.4" opacity=".78"/></pattern>
-            <pattern id="ghHatchD" patternUnits="userSpaceOnUse" width="11" height="11" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="11" stroke="#101020" stroke-width="3.4" opacity=".7"/></pattern>
-            <pattern id="ghDotsL" patternUnits="userSpaceOnUse" width="12" height="12"><circle cx="3.2" cy="3.2" r="2.2" fill="#FFFFFF" opacity=".82"/></pattern>
-            <pattern id="ghDotsD" patternUnits="userSpaceOnUse" width="12" height="12"><circle cx="3.2" cy="3.2" r="2.2" fill="#101020" opacity=".72"/></pattern>
-          </defs></svg>
+
           <div class="gh-clear" id="ghClear" hidden>
             <div class="gh-clear-win">
               <div class="gh-clear-bar"><span>GYEOLHAP.EXE</span><b id="ghClearRound">ROUND 01 CLEAR</b></div>
@@ -2775,22 +2826,28 @@
     ghLogMsg("HINT — ONE CARD OF A HAP IS BLINKING", "warn");
   }
 
+  /* one action for every control inside the window; returns true when handled
+     (anything else — title-bar buttons, File/Edit menus — falls through to click) */
+  function ghAct(target) {
+    if (!target || !target.closest) return false;
+    const tile = target.closest(".gh-tile");
+    if (tile) { ghToggleSelect(parseInt(tile.dataset.i, 10)); return true; }
+    const btn = target.closest("button");
+    if (!btn) return false;
+    if (btn.id === "ghHap") { ghJudge(); return true; }
+    if (btn.id === "ghGyeol") { ghGyeol(); return true; }
+    if (btn.id === "ghHint") { ghHint(); return true; }
+    if (btn.id === "ghNew") { ghNewBoard(); return true; }
+    if (btn.id === "ghNext") { ghNextRound(); return true; }
+    return false;
+  }
+
   function initGyeolhap(el) {
     gh.el = el;
     gh.best = ghBestLoad();
     if (!gh.bound) {
       gh.bound = true;
-      el.addEventListener("click", (e) => {
-        const tile = e.target.closest(".gh-tile");
-        if (tile) { ghToggleSelect(parseInt(tile.dataset.i, 10)); return; }
-        const btn = e.target.closest("button");
-        if (!btn) return;
-        if (btn.id === "ghHap") ghJudge();
-        else if (btn.id === "ghGyeol") ghGyeol();
-        else if (btn.id === "ghHint") ghHint();
-        else if (btn.id === "ghNew") ghNewBoard();
-        else if (btn.id === "ghNext") ghNextRound();
-      });
+      wireTap(el, ghAct);
     }
     gh.round = 1;
     gh.score = 0;
@@ -2818,7 +2875,7 @@
     hints: 1, hintPos: -1, status: "play", best: { 3: 0, 4: 0 }, bound: false
   };
 
-  function cpSound(kind) { if (Sound && typeof Sound.game === "function") Sound.game(kind); }
+  function cpSound(kind) { try { if (Sound && typeof Sound.game === "function") Sound.game(kind); } catch (e) {} }
   function cpBestLoad() {
     try {
       const v = JSON.parse(localStorage.getItem(LS.cipherBest) || "{}") || {};
@@ -3117,29 +3174,33 @@
     else if (k === "Enter") { cpInput("ENTER"); e.preventDefault(); }
   }
 
+  function cpAct(target) {
+    if (!target || !target.closest) return false;
+    const key = target.closest(".cp-key");
+    if (key) { cpInput(key.dataset.key); return true; }
+    const slot = target.closest(".cp-slot");
+    if (slot) { cpSelectSlot(parseInt(slot.dataset.slot, 10)); return true; }
+    const diff = target.closest(".cp-diff-btn");
+    if (diff) {
+      const l = parseInt(diff.dataset.len, 10);
+      if (l !== cp.len) cpNewCode(l);
+      Sound.chime("tick");
+      return true;
+    }
+    const b = target.closest("button");
+    if (!b) return false;
+    if (b.id === "cpHint") { cpHint(); return true; }
+    if (b.id === "cpNew") { cpNewCode(); return true; }
+    if (b.id === "cpDialogBtn") { cpDialogAction(); return true; }
+    return false;
+  }
+
   function initCipher(el) {
     cp.el = el;
     cp.best = cpBestLoad();
     if (!cp.bound) {
       cp.bound = true;
-      el.addEventListener("click", (e) => {
-        const key = e.target.closest(".cp-key");
-        if (key) { cpInput(key.dataset.key); return; }
-        const slot = e.target.closest(".cp-slot");
-        if (slot) { cpSelectSlot(parseInt(slot.dataset.slot, 10)); return; }
-        const diff = e.target.closest(".cp-diff-btn");
-        if (diff) {
-          const l = parseInt(diff.dataset.len, 10);
-          if (l !== cp.len) cpNewCode(l);
-          Sound.chime("tick");
-          return;
-        }
-        const b = e.target.closest("button");
-        if (!b) return;
-        if (b.id === "cpHint") cpHint();
-        else if (b.id === "cpNew") cpNewCode();
-        else if (b.id === "cpDialogBtn") cpDialogAction();
-      });
+      wireTap(el, cpAct);
       /* press feedback that also works on iOS (where :active needs a touch listener) */
       el.addEventListener("pointerdown", (e) => {
         const t = e.target.closest(".cp-key, .cp-slot, .cp-diff-btn, .cp-mini, .cp-dialog-btn");
@@ -3283,14 +3344,22 @@
      CRT GLASS HOUSING — pillowed aperture path built in viewport px
      so the curve is identical on any aspect ratio (desktop + phone).
      Pure SVG fill/stroke, no CSS filter: safe for iOS Safari touch.
+     The taskbar is molded to the same curve: its SVG skin bows with
+     the aperture bottom and the controls ride the bow.
      ══════════════════════════════════════════════════════════════ */
-  function crtAperture(w, h) {
+  function crtMetrics() {
     const cs = getComputedStyle(document.documentElement);
     const val = (name, fallback) => { const n = parseFloat(cs.getPropertyValue(name)); return isFinite(n) ? n : fallback; };
+    const w = window.innerWidth, h = window.innerHeight;
     const bx = val("--crt-bx", 12), bt = val("--crt-bt", 10), bb = val("--crt-bb", 12);
     const bow = Math.min(val("--crt-bow", 5), h * 0.03, w * 0.04);
     const c = Math.min(val("--crt-corner", 34), Math.min(w, h) * 0.14);
-    const L = bx, R = w - bx, T = bt, B = h - bb;
+    return { w, h, bx, bt, bb, bow, c };
+  }
+
+  function crtAperture(m) {
+    const { w, h, bx, bb, bow, c } = m;
+    const L = bx, R = w - bx, T = m.bt, B = h - bb;
     const f = (n) => n.toFixed(1);
     return [
       `M ${f(L + c)} ${f(T + bow)}`,
@@ -3306,18 +3375,44 @@
     ].join(" ");
   }
 
+  /* bend the Win2K bar onto the tube curve: the face SVG bows down by
+     `bow` at the centre, each control gets translateY(dy) + rotate(θ) at
+     its own x so it stays parallel to the curve locally. */
+  function layoutTaskbar(m) {
+    const bar = $(".taskbar");
+    if (!bar) return;
+    const w = m.w, bow = m.bow;
+    const H = bar.offsetHeight;
+    const f = (n) => (Math.round(n * 100) / 100);
+    const face = $("#tbFace"), hi = $("#tbHi"), hiIn = $("#tbHiIn");
+    if (face) face.setAttribute("d", `M0 0 Q ${f(w / 2)} ${f(2 * bow)} ${w} 0 L ${w} ${H} L 0 ${H} Z`);
+    if (hi) hi.setAttribute("d", `M0 0 Q ${f(w / 2)} ${f(2 * bow)} ${w} 0`);
+    if (hiIn) hiIn.setAttribute("d", `M0 2 Q ${f(w / 2)} ${f(2 * bow + 2)} ${w} 2`);
+    bar.querySelectorAll(".tb-start, .tb-grip, .tb-task, .tb-tray").forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (!r.width) return;
+      const t = clamp((r.left + r.width / 2) / w, 0, 1);
+      const dy = 4 * bow * t * (1 - t);
+      const deg = Math.atan((4 * bow * (1 - 2 * t)) / w) * 180 / Math.PI;
+      el.style.transform = `translateY(${f(dy)}px) rotate(${f(deg)}deg)`;
+    });
+  }
+
   function layoutCrt() {
     const svg = $("#crtSvg");
     if (!svg) return;
-    const w = window.innerWidth, h = window.innerHeight;
+    const m = crtMetrics();
+    const { w, h } = m;
+    document.documentElement.style.setProperty("--crt-bow-eff", m.bow + "px");
     svg.setAttribute("viewBox", "0 0 " + w + " " + h);
-    const d = crtAperture(w, h);
+    const d = crtAperture(m);
     const bezel = $("#crtBezel");
     if (bezel) bezel.setAttribute("d", "M0 0H" + w + "V" + h + "H0Z " + d);
     ["#crtShadeA", "#crtShadeB", "#crtRim"].forEach((id) => {
       const p = $(id);
       if (p) p.setAttribute("d", d);
     });
+    layoutTaskbar(m);
   }
 
   function init() {

@@ -47,7 +47,7 @@ window.ARCHIVE_DATA = {
   desk: {
     icons: [
       { id: "work",    label: "Game",    icon: "assets/icons/work.png",    app: "work",     x: 0.04583, y: 0.07126, mx: 0.17, my: 0.07, size: 60, msize: 56, pixel: true },
-      { id: "archive", label: "Archive", icon: "assets/icons/archive.png?v=20270101", app: "archive",  x: 0.04583, y: 0.18161, mx: 0.17, my: 0.18, size: 60, msize: 56, pixel: true },
+      { id: "unknown", label: "???",     icon: "assets/icons/unknown.png", app: "gyeolhap", x: 0.04583, y: 0.18161, mx: 0.17, my: 0.18, size: 60, msize: 56 },
       { id: "cd",      label: "CD 01",   icon: "assets/icons/cd.png?v=20270101",      app: "cd",       x: 0.04583, y: 0.29195, mx: 0.17, my: 0.29, size: 60, msize: 56, pixel: true },
       { id: "info",    label: "Info",    icon: "assets/icons/info.png?v=20270101",    app: "info",     x: 0.04583, y: 0.40230, mx: 0.17, my: 0.40, size: 60, msize: 56, pixel: true },
       { id: "lab",     label: "Lab",     icon: "assets/icons/lab.png",     app: "lab",      x: 0.04583, y: 0.51264, mx: 0.17, my: 0.51, size: 60, msize: 56, pixel: true },
@@ -55,7 +55,7 @@ window.ARCHIVE_DATA = {
       { id: "orb",     label: "orb",     icon: "assets/icons/orb.png",     app: "orb",      x: 0.11389, y: 0.18161, mx: 0.50, my: 0.18, size: 60, msize: 56, pixel: true },
       { id: "crt01",   label: "CRT 01",  icon: "assets/icons/crt01.png",  app: "tetris",   x: 0.11389, y: 0.29195, mx: 0.50, my: 0.29, size: 60, msize: 56 },
       { id: "call",    label: "CALL",    icon: "assets/icons/call.png",   app: "cipher",   x: 0.11389, y: 0.40230, mx: 0.50, my: 0.40, size: 60, msize: 56 },
-      { id: "unknown", label: "???",     icon: "assets/icons/unknown.png", app: "gyeolhap", x: 0.11389, y: 0.51264, mx: 0.50, my: 0.51, size: 60, msize: 56 }
+      { id: "archive", label: "Archive", icon: "assets/icons/archive.png?v=20270101", app: "archive",  x: 0.11389, y: 0.51264, mx: 0.50, my: 0.51, size: 60, msize: 56, pixel: true }
     ]
   },
 

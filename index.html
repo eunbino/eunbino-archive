@@ -17,7 +17,7 @@
   <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-64.png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="preload" as="image" href="assets/art/crt-phosphor-bg.webp" type="image/webp">
-  <link rel="stylesheet" href="css/style.css?v=20270101b">
+  <link rel="stylesheet" href="css/style.css?v=20270101c">
 </head>
 <body>
 
@@ -77,6 +77,12 @@
 
   <!-- ── Windows 2000 Taskbar ──────────────────────────────────── -->
   <footer class="taskbar" id="taskbar" aria-label="Taskbar">
+    <!-- curved Win2K bar skin — the top edge bows with the CRT aperture (drawn by layoutTaskbar) -->
+    <svg class="tb-skin" id="tbSkin" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" preserveAspectRatio="none">
+      <path id="tbFace" d="" fill="#C0C0C0"/>
+      <path id="tbHi" d="" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+      <path id="tbHiIn" d="" fill="none" stroke="#FFFFFF" stroke-opacity=".7" stroke-width="1"/>
+    </svg>
     <div class="tb-start-wrap" id="startWrap">
       <button type="button" class="tb-start" id="startBtn" aria-haspopup="true" aria-expanded="false" aria-controls="startMenu">
         <span class="tb-flag" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
@@ -137,8 +143,8 @@
     </svg>
   </div>
 
-  <script src="js/data.js?v=20270101b"></script>
-  <script src="js/audio.js?v=20270101b"></script>
-  <script src="js/app.js?v=20270101b"></script>
+  <script src="js/data.js?v=20270101c"></script>
+  <script src="js/audio.js?v=20270101c"></script>
+  <script src="js/app.js?v=20270101c"></script>
 </body>
 </html>

@@ -19,30 +19,36 @@
   /* ── UI chimes (small, separate context) ───────────────────── */
   function ensureUi() {
     if (uiCtx) return;
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    uiCtx = new AC();
-    uiGain = uiCtx.createGain();
-    uiGain.gain.value = 0.55;
-    uiGain.connect(uiCtx.destination);
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      uiCtx = new AC();
+      uiGain = uiCtx.createGain();
+      uiGain.gain.value = 0.55;
+      uiGain.connect(uiCtx.destination);
+    } catch (e) { uiCtx = null; }
   }
 
   function blip(freqA, freqB, dur, gain, type, delay) {
     if (!uiSound) return;
-    ensureUi();
-    if (!uiCtx) return;
-    if (uiCtx.state === "suspended") uiCtx.resume();
-    const t = uiCtx.currentTime + (delay || 0);
-    const o = uiCtx.createOscillator();
-    o.type = type || "sine";
-    o.frequency.setValueAtTime(freqA, t);
-    if (freqB && freqB !== freqA) o.frequency.exponentialRampToValueAtTime(freqB, t + dur * 0.9);
-    const g = uiCtx.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(gain, t + 0.006);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(uiGain);
-    o.start(t); o.stop(t + dur + 0.02);
+    /* iOS Safari can throw from a locked / interrupted AudioContext — a sound
+       must never abort the tap handler that called it */
+    try {
+      ensureUi();
+      if (!uiCtx) return;
+      if (uiCtx.state === "suspended") { const pr = uiCtx.resume(); if (pr && pr.catch) pr.catch(function () {}); }
+      const t = uiCtx.currentTime + (delay || 0);
+      const o = uiCtx.createOscillator();
+      o.type = type || "sine";
+      o.frequency.setValueAtTime(freqA, t);
+      if (freqB && freqB !== freqA) o.frequency.exponentialRampToValueAtTime(freqB, t + dur * 0.9);
+      const g = uiCtx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(gain, t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(uiGain);
+      o.start(t); o.stop(t + dur + 0.02);
+    } catch (e) {}
   }
 
   function chime(kind) {
@@ -61,7 +67,9 @@
 
   function setUiSound(on) {
     uiSound = !!on;
-    if (uiSound) { ensureUi(); if (uiCtx && uiCtx.state === "suspended") uiCtx.resume(); chime("tick"); }
+    try {
+      if (uiSound) { ensureUi(); if (uiCtx && uiCtx.state === "suspended") { const pr = uiCtx.resume(); if (pr && pr.catch) pr.catch(function () {}); } chime("tick"); }
+    } catch (e) {}
     if (typeof api.onUiSound === "function") api.onUiSound(uiSound);
   }
 
