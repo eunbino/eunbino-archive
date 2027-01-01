@@ -17,7 +17,7 @@
   <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-64.png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="preload" as="image" href="assets/art/crt-phosphor-bg.webp" type="image/webp">
-  <link rel="stylesheet" href="css/style.css?v=20270101a">
+  <link rel="stylesheet" href="css/style.css?v=20270101b">
 </head>
 <body>
 
@@ -104,8 +104,41 @@
     </div>
   </footer>
 
-  <script src="js/data.js?v=20270101a"></script>
-  <script src="js/audio.js?v=20270101a"></script>
-  <script src="js/app.js?v=20270101a"></script>
+  <!-- ── CRT glass housing — curved tube, glare, scanlines, grain ──
+       Fixed, non-interactive overlay above every layer: pointer-events:none
+       so taps and clicks reach the desktop, windows and taskbar below. -->
+  <div class="crt" id="crt" aria-hidden="true">
+    <div class="crt-vig"></div>
+    <div class="crt-fx"></div>
+    <div class="crt-glare"></div>
+    <div class="crt-noise"></div>
+    <div class="crt-flick"></div>
+    <svg class="crt-svg" id="crtSvg" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" focusable="false">
+      <defs>
+        <linearGradient id="crtBezelGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#0d1419"/>
+          <stop offset=".45" stop-color="#05090c"/>
+          <stop offset="1" stop-color="#020507"/>
+        </linearGradient>
+        <linearGradient id="crtRimGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#ffffff" stop-opacity=".5"/>
+          <stop offset=".3" stop-color="#d6e9ff" stop-opacity=".14"/>
+          <stop offset=".62" stop-color="#8fd0ff" stop-opacity=".06"/>
+          <stop offset="1" stop-color="#b9f1ff" stop-opacity=".26"/>
+        </linearGradient>
+        <filter id="crtShadeBlurA" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="13"/></filter>
+        <filter id="crtShadeBlurB" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="3.5"/></filter>
+        <filter id="crtRimBlur" x="-3%" y="-3%" width="106%" height="106%"><feGaussianBlur stdDeviation="1.2"/></filter>
+      </defs>
+      <path id="crtShadeA" filter="url(#crtShadeBlurA)" fill="none" stroke="#000000" stroke-opacity=".62" stroke-width="30"/>
+      <path id="crtShadeB" filter="url(#crtShadeBlurB)" fill="none" stroke="#000000" stroke-opacity=".46" stroke-width="10"/>
+      <path id="crtRim" filter="url(#crtRimBlur)" fill="none" stroke="url(#crtRimGrad)" stroke-width="2.6"/>
+      <path id="crtBezel" fill="url(#crtBezelGrad)" fill-rule="evenodd" d=""/>
+    </svg>
+  </div>
+
+  <script src="js/data.js?v=20270101b"></script>
+  <script src="js/audio.js?v=20270101b"></script>
+  <script src="js/app.js?v=20270101b"></script>
 </body>
 </html>

@@ -3732,3 +3732,176 @@ html[data-bg="bliss"] .fx-vignette { background: radial-gradient(130% 108% at 50
   .desk-icon[data-id="lab"]     { order: 9; }
   .desk-icon[data-id="unknown"] { order: 10; }
 }
+
+/* ══════════════════════════════════════════════════════════════════
+   16. CRT GLASS HOUSING — curved old monitor, lifted taskbar,
+       low-res degraded picture (2027-01-01)
+   The whole viewport sits inside a pillowed CRT aperture drawn by an
+   inline SVG overlay (pointer-events:none). The Win2K taskbar floats
+   above the curved lower bezel instead of hugging the bottom edge.
+   ══════════════════════════════════════════════════════════════════ */
+:root {
+  --tb-h: 30px;            /* taskbar height (border-box) */
+  --tb-lift: 26px;         /* gap below the taskbar inside the lower bezel */
+  --tb-gap: 6px;           /* breathing room between window layer and taskbar */
+  --crt-bx: 14px;          /* housing thickness at the sides */
+  --crt-bt: 11px;          /* housing thickness at the top centre */
+  --crt-bb: 13px;          /* housing thickness at the bottom centre */
+  --crt-bow: 10px;         /* barrel bow of each screen edge (outward at its midpoint) */
+  --crt-corner: 46px;      /* rounded tube corner run */
+}
+@media (max-width: 768px) {
+  :root {
+    --tb-lift: max(24px, calc(env(safe-area-inset-bottom, 0px) + 16px));
+    --crt-bx: 8px;
+    --crt-bt: 9px;
+    --crt-bb: 10px;
+    --crt-bow: 7px;
+    --crt-corner: 34px;
+  }
+}
+
+html, body { background: #04070a; }
+
+/* desktop + window layers stop above the lifted taskbar */
+.desktop,
+.windows { bottom: calc(var(--tb-h) + var(--tb-lift) + var(--tb-gap)); }
+
+/* ── taskbar: floating Win2K bar framed inside the curved lower bezel ── */
+.taskbar {
+  left: calc(var(--crt-bx) + var(--crt-bow) + 20px);
+  right: calc(var(--crt-bx) + var(--crt-bow) + 20px);
+  bottom: var(--tb-lift);
+  height: var(--tb-h);
+  padding: 2px 3px 2px 2px;
+  border: 1px solid;
+  border-color: #FFFFFF #404040 #404040 #FFFFFF;
+  border-radius: 0;
+  box-shadow:
+    inset 1px 1px 0 #FFFFFF, inset -1px -1px 0 #808080,
+    0 8px 18px rgba(0, 0, 0, .55), 0 2px 4px rgba(0, 0, 0, .45);
+}
+.tb-startmenu { bottom: calc(100% + 4px); }
+
+/* maximised desktop windows stay clear of the curved bezel corners */
+@media (min-width: 769px) {
+  .window.is-max { left: 30px !important; top: 34px !important; right: 30px; }
+}
+
+/* mobile windows: sit above the lifted taskbar on phones */
+@media (max-width: 768px) {
+  .window {
+    left: calc(var(--crt-bx) + var(--crt-bow) + 10px) !important;
+    right: calc(var(--crt-bx) + var(--crt-bow) + 10px) !important;
+    bottom: calc(var(--tb-h) + var(--tb-lift) + 10px) !important;
+    max-height: calc(100vh - (var(--tb-h) + var(--tb-lift) + 34px));
+    max-height: calc(100dvh - (var(--tb-h) + var(--tb-lift) + 34px));
+  }
+  .window.is-max {
+    top: 24px !important;
+    bottom: calc(var(--tb-h) + var(--tb-lift) + 10px) !important;
+  }
+  .window[data-app="gyeolhap"],
+  .window[data-app="cipher"],
+  .window[data-app="tetris"] {
+    max-height: calc(100vh - (var(--tb-h) + var(--tb-lift) + 32px));
+    max-height: calc(100dvh - (var(--tb-h) + var(--tb-lift) + 32px));
+  }
+  .toast { bottom: calc(var(--tb-h) + var(--tb-lift) + 18px); }
+  .desktop { padding: 22px 0 0 16px; }
+}
+
+/* ── CRT overlay stack (all pointer-events:none, topmost layer) ── */
+.crt {
+  position: fixed; inset: 0; z-index: 400;
+  pointer-events: none; overflow: hidden;
+}
+.crt > * { position: absolute; inset: 0; pointer-events: none; }
+
+/* corner/bulge vignette + faint RGB channel bleed at the far edges */
+.crt-vig {
+  background:
+    radial-gradient(ellipse 88% 84% at 50% 50%, rgba(0, 0, 0, 0) 48%, rgba(0, 5, 10, .22) 74%, rgba(0, 0, 0, .56) 100%),
+    radial-gradient(ellipse 42% 36% at 0% 0%, rgba(0, 0, 0, .45), rgba(0, 0, 0, 0) 72%),
+    radial-gradient(ellipse 42% 36% at 100% 0%, rgba(0, 0, 0, .45), rgba(0, 0, 0, 0) 72%),
+    radial-gradient(ellipse 46% 40% at 0% 100%, rgba(0, 0, 0, .48), rgba(0, 0, 0, 0) 72%),
+    radial-gradient(ellipse 46% 40% at 100% 100%, rgba(0, 0, 0, .48), rgba(0, 0, 0, 0) 72%),
+    linear-gradient(90deg, rgba(255, 40, 70, .06), rgba(0, 0, 0, 0) 2.6%, rgba(0, 0, 0, 0) 97.4%, rgba(40, 210, 255, .07)),
+    linear-gradient(180deg, rgba(255, 50, 85, .045), rgba(0, 0, 0, 0) 2%, rgba(0, 0, 0, 0) 98%, rgba(70, 110, 255, .06));
+}
+
+/* scanlines + faint RGB aperture grille */
+.crt-fx {
+  background:
+    repeating-linear-gradient(to bottom, rgba(0, 0, 0, .20) 0 1px, rgba(0, 0, 0, 0) 1px 3px),
+    repeating-linear-gradient(to right,
+      rgba(255, 70, 70, .05) 0 1px,
+      rgba(70, 255, 120, .034) 1px 2px,
+      rgba(80, 110, 255, .058) 2px 3px),
+    linear-gradient(rgba(10, 18, 26, .06), rgba(10, 18, 26, .06));
+}
+
+/* convex glass glare: top-left specular, top band, cool bottom bounce */
+.crt-glare {
+  mix-blend-mode: screen;
+  background:
+    radial-gradient(ellipse 60% 42% at 24% 3%, rgba(255, 255, 255, .17), rgba(255, 255, 255, .05) 42%, rgba(255, 255, 255, 0) 72%),
+    linear-gradient(180deg, rgba(255, 255, 255, .10) 0%, rgba(255, 255, 255, .03) 8%, rgba(255, 255, 255, 0) 19%),
+    radial-gradient(ellipse 74% 26% at 50% 102%, rgba(96, 176, 255, .16), rgba(96, 176, 255, 0) 72%),
+    radial-gradient(ellipse 24% 56% at 101% 50%, rgba(120, 200, 255, .08), rgba(0, 0, 0, 0) 72%);
+}
+
+/* worn-tube grain */
+.crt-noise {
+  opacity: .075;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  background-size: 160px 160px;
+  animation: crtNoise .9s steps(1) infinite;
+}
+@keyframes crtNoise {
+  0%   { background-position: 0 0; }
+  33%  { background-position: -43px 27px; }
+  66%  { background-position: 31px -38px; }
+  100% { background-position: 0 0; }
+}
+
+/* barely-there tube flicker */
+.crt-flick {
+  background: #000;
+  opacity: 0;
+  animation: crtFlick 8s steps(1) infinite;
+}
+@keyframes crtFlick {
+  0%, 41% { opacity: 0; }
+  42%     { opacity: .035; }
+  43%, 77% { opacity: 0; }
+  78%     { opacity: .02; }
+  80%, 100% { opacity: 0; }
+}
+
+.crt-svg { width: 100%; height: 100%; display: block; overflow: visible; }
+
+/* ── low-res degraded picture grade ── */
+.wallpaper {
+  inset: -3px;
+  filter: blur(.75px) saturate(.8) contrast(1.09) brightness(.93) sepia(.06);
+}
+.fx-grain { opacity: .04; }
+
+/* micro RGB fringing on light-on-dark display text (kept text-shadow only) */
+.win-title {
+  text-shadow: -0.5px 0 0 rgba(255, 60, 90, .55), 0.5px 0 0 rgba(70, 220, 255, .5);
+}
+.window:not(.is-focused) .win-title {
+  text-shadow: -0.5px 0 0 rgba(255, 60, 90, .32), 0.5px 0 0 rgba(70, 220, 255, .32);
+}
+.tb-start-txt,
+.tb-tray-clock,
+.tb-task-txt {
+  text-shadow: -0.4px 0 0 rgba(255, 0, 70, .26), 0.4px 0 0 rgba(0, 140, 255, .28);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crt-noise, .crt-flick { animation: none; }
+}

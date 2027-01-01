@@ -321,7 +321,7 @@
      Column 1 = Game, Archive, CD 01, Info, Lab;
      column 2 = @, orb, CRT 01, CALL, ???.
      Dragging an icon still pins it where it was dropped. */
-  const DESK_GRID = { padL: 16, padT: 16, gapX: 6, gapY: 2, rows: 5 };
+  const DESK_GRID = { padL: 26, padT: 24, gapX: 6, gapY: 2, rows: 5 };
 
   function layoutIcons() {
     const desk = $("#desktop");
@@ -3247,6 +3247,7 @@
     window.addEventListener("resize", () => {
       clearTimeout(rz);
       rz = setTimeout(() => {
+        layoutCrt();
         layoutIcons();
         const b = $("#orbBubble");
         if (b) b.classList.remove("is-visible");
@@ -3278,8 +3279,50 @@
     });
   }
 
+  /* ══════════════════════════════════════════════════════════════
+     CRT GLASS HOUSING — pillowed aperture path built in viewport px
+     so the curve is identical on any aspect ratio (desktop + phone).
+     Pure SVG fill/stroke, no CSS filter: safe for iOS Safari touch.
+     ══════════════════════════════════════════════════════════════ */
+  function crtAperture(w, h) {
+    const cs = getComputedStyle(document.documentElement);
+    const val = (name, fallback) => { const n = parseFloat(cs.getPropertyValue(name)); return isFinite(n) ? n : fallback; };
+    const bx = val("--crt-bx", 12), bt = val("--crt-bt", 10), bb = val("--crt-bb", 12);
+    const bow = Math.min(val("--crt-bow", 5), h * 0.03, w * 0.04);
+    const c = Math.min(val("--crt-corner", 34), Math.min(w, h) * 0.14);
+    const L = bx, R = w - bx, T = bt, B = h - bb;
+    const f = (n) => n.toFixed(1);
+    return [
+      `M ${f(L + c)} ${f(T + bow)}`,
+      `Q ${f(w / 2)} ${f(T - bow)} ${f(R - c)} ${f(T + bow)}`,
+      `Q ${f(R)} ${f(T + bow)} ${f(R)} ${f(T + bow + c)}`,
+      `Q ${f(R + 2 * bow)} ${f(h / 2)} ${f(R)} ${f(B - bow - c)}`,
+      `Q ${f(R)} ${f(B - bow)} ${f(R - c)} ${f(B - bow)}`,
+      `Q ${f(w / 2)} ${f(B + bow)} ${f(L + c)} ${f(B - bow)}`,
+      `Q ${f(L)} ${f(B - bow)} ${f(L)} ${f(B - bow - c)}`,
+      `Q ${f(L - 2 * bow)} ${f(h / 2)} ${f(L)} ${f(T + bow + c)}`,
+      `Q ${f(L)} ${f(T + bow)} ${f(L + c)} ${f(T + bow)}`,
+      "Z"
+    ].join(" ");
+  }
+
+  function layoutCrt() {
+    const svg = $("#crtSvg");
+    if (!svg) return;
+    const w = window.innerWidth, h = window.innerHeight;
+    svg.setAttribute("viewBox", "0 0 " + w + " " + h);
+    const d = crtAperture(w, h);
+    const bezel = $("#crtBezel");
+    if (bezel) bezel.setAttribute("d", "M0 0H" + w + "V" + h + "H0Z " + d);
+    ["#crtShadeA", "#crtShadeB", "#crtRim"].forEach((id) => {
+      const p = $(id);
+      if (p) p.setAttribute("d", d);
+    });
+  }
+
   function init() {
     applyLab(false);
+    layoutCrt();
     initTaskbar();
     buildDesktop();
     buildDock();
