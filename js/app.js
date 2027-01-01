@@ -1758,7 +1758,7 @@
      A Win2K help page. The KO | EN tabs at the top swap the whole
      guide with one tap; the language stays for the session. Copy
      matches the games' real mechanics and on-screen labels. */
-  const rulesState = { lang: "ko" };
+  const rulesState = { lang: "en" };
   const RULES_TAG = { ko: "한국어", en: "English" };
 
   function rulesDoc(lang) {
@@ -1778,9 +1778,7 @@
           <div><dt>HAP!</dt><dd>3장을 골라 <b>모든 속성이 셋 다 같거나 셋 다 다르면</b> 합! → +1.<br>합이 아니거나 이미 찾은 조합이면 −1.</dd></div>
           <div><dt>GYEOL!</dt><dd>판에 남은 합을 <b>모두 찾았을 때</b> 결! → 라운드 클리어 +3.<br>아직 합이 남아 있는데 누르면 −1.</dd></div>
           <div><dt>HINT</dt><dd>못 찾은 합의 카드 한 장을 깜빡인다. 판마다 3번.</dd></div>
-          <div><dt>NEW</dt><dd>새 판을 돌린다.</dd></div>
         </dl>
-        <p class="rules-foot">SCORE 점수 · FOUND 찾은/전체 · ROUND 라운드 · BEST 최고 점수</p>
       </section>
       <section class="rules-sec">
         <h3 class="rules-h"><b>CALL</b><span>CIPHER.EXE</span><em>코드 해독</em></h3>
@@ -1794,8 +1792,6 @@
         <p class="rules-p">도전 기회는 10번. 다 쓰면 ACCESS DENIED와 함께 정답이 공개된다.</p>
         <dl class="rules-keys">
           <div><dt>HINT</dt><dd>맞는 자리 한 곳의 숫자를 보여 준다. 코드마다 1번.</dd></div>
-          <div><dt>NEW CODE</dt><dd>새 비밀 코드를 뽑는다.</dd></div>
-          <div><dt>BEST</dt><dd>그 자리수 코드를 가장 적은 시도로 푼 기록.</dd></div>
         </dl>
       </section>`;
     }
@@ -1813,9 +1809,7 @@
           <div><dt>HAP!</dt><dd>Pick 3 cards where <b>every attribute is all the same or all different</b> → +1.<br>Not a HAP, or a set already found → −1.</dd></div>
           <div><dt>GYEOL!</dt><dd>Once <b>every HAP on the board is found</b>, GYEOL! clears the round → +3.<br>A HAP still on the board → −1.</dd></div>
           <div><dt>HINT</dt><dd>Blinks one card of a HAP you have not found yet. 3 per board.</dd></div>
-          <div><dt>NEW</dt><dd>Deals a new board.</dd></div>
         </dl>
-        <p class="rules-foot">SCORE points · FOUND found/total · ROUND round · BEST top score</p>
       </section>
       <section class="rules-sec">
         <h3 class="rules-h"><b>CALL</b><span>CIPHER.EXE</span><em>code breaker</em></h3>
@@ -1829,8 +1823,6 @@
         <p class="rules-p">Ten tries. Run out and ACCESS DENIED shows the code.</p>
         <dl class="rules-keys">
           <div><dt>HINT</dt><dd>Reveals the digit of one position. Once per code.</dd></div>
-          <div><dt>NEW CODE</dt><dd>Rolls a new secret code.</dd></div>
-          <div><dt>BEST</dt><dd>Fewest tries to crack a code of that length.</dd></div>
         </dl>
       </section>`;
   }
