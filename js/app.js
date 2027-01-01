@@ -1771,7 +1771,7 @@
         <dl class="rules-attrs">
           <div><dt>모양</dt><dd>치즈버거 · 웨지감자 · 빅맥 박스</dd></div>
           <div><dt>색</dt><dd>${chip("k")}검정 · ${chip("r")}빨강 · ${chip("b")}파랑</dd></div>
-          <div><dt>배경</dt><dd>${chip("w")}흰색 · ${chip("g")}회색 · ${chip("d")}다크</dd></div>
+          <div><dt>배경</dt><dd>${chip("w")}흰색 · ${chip("g")}회색 · ${chip("d")}검정</dd></div>
         </dl>
         <p class="rules-p rules-dim">한 판에 합은 2~6개.</p>
         <dl class="rules-keys">
@@ -1802,7 +1802,7 @@
         <dl class="rules-attrs">
           <div><dt>Object</dt><dd>Cheeseburger · Potato wedges · Big Mac box</dd></div>
           <div><dt>Color</dt><dd>${chip("k")}Black · ${chip("r")}Red · ${chip("b")}Blue</dd></div>
-          <div><dt>Ground</dt><dd>${chip("w")}White · ${chip("g")}Gray · ${chip("d")}Dark</dd></div>
+          <div><dt>Ground</dt><dd>${chip("w")}White · ${chip("g")}Gray · ${chip("d")}Black</dd></div>
         </dl>
         <p class="rules-p rules-dim">Every board holds 2–6 HAPs.</p>
         <dl class="rules-keys">
