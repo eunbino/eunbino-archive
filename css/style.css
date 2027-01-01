@@ -3332,13 +3332,17 @@ html[data-bg="bliss"] .fx-vignette { background: radial-gradient(130% 108% at 50
   border: 2px solid #000000; cursor: pointer; background: #FFFFFF; overflow: hidden;
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
+/* three unmistakably distinct grounds: pure white · medium slate gray · deep ink-navy */
 .gh-tile.gh-bg-0 { background: #FFFFFF; }
-.gh-tile.gh-bg-1 { background: #C0C0C0; }
-.gh-tile.gh-bg-2 { background: #1C1C2E; border-color: #A0A0C0; }
-/* low-poly objects (burger · banana · Big Mac box) lit with the ink colour:
-   the cut-out photo is turned into a grayscale light plate, then the ink is
-   laid over the same silhouette — absorbed (multiply) on the white / silver
-   grounds, emitted (screen) on the dark ground so all three inks read at once */
+.gh-tile.gh-bg-1 { background: #8E949E; }
+.gh-tile.gh-bg-2 { background: #161A22; border-color: #8E949E; }
+/* low-poly objects (burger · potato wedges · Big Mac box) painted with ONE flat ink:
+   every cut-out photo becomes the same normalised grayscale light plate on every
+   ground, and the ink is multiplied over the same silhouette everywhere — no
+   per-ground gain, no multiply/screen swap, no coloured aura. A red object is
+   the exact same crimson on white, gray and dark tiles; a blue one the same
+   cobalt; a black one stays charcoal. The only ground-specific aid is a neutral
+   1.5px rim behind black ink on the dark tile so the silhouette still reads. */
 .gh-art {
   position: relative; width: 90%; height: 90%; display: block; pointer-events: none;
   filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .38));
@@ -3346,38 +3350,31 @@ html[data-bg="bliss"] .fx-vignette { background: radial-gradient(130% 108% at 50
 .gh-obj {
   position: absolute; inset: 0; width: 100%; height: 100%; display: block;
   object-fit: contain; pointer-events: none; -webkit-user-drag: none; user-select: none;
-  filter: grayscale(1) contrast(1.12) brightness(calc(var(--gh-lum, 1.5) * var(--gh-gain, 1)));
+  filter: grayscale(1) contrast(1.12) brightness(var(--gh-lum, 1.5));
 }
 .gh-tint {
   position: absolute; inset: 0; pointer-events: none;
-  background-color: var(--gh-ink, #15151a);
+  background-color: var(--gh-ink, #15171C);
   -webkit-mask-image: var(--gh-mask); mask-image: var(--gh-mask);
   -webkit-mask-size: contain; mask-size: contain;
   -webkit-mask-position: center; mask-position: center;
   -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
-  mix-blend-mode: var(--gh-blend, multiply);
+  mix-blend-mode: multiply;
 }
-/* per-object light normalisation (measured mean luminance → same plate tone) */
-.gh-tile[data-obj="burger"] { --gh-lum: 1.70; --gh-mask: url("../assets/games/gyeolhap/burger.png"); }
-.gh-tile[data-obj="banana"] { --gh-lum: 1.19; --gh-mask: url("../assets/games/gyeolhap/banana.png"); }
-.gh-tile[data-obj="bigmac"] { --gh-lum: 1.38; --gh-mask: url("../assets/games/gyeolhap/bigmac.png"); }
-/* light grounds: ink is absorbed → black, red, blue */
-.gh-tile.gh-bg-0, .gh-tile.gh-bg-1 { --gh-gain: 1; --gh-blend: multiply; }
-.gh-tile.gh-ink-0 { --gh-ink: #15151a; }
-.gh-tile.gh-ink-1 { --gh-ink: #f21818; }
-.gh-tile.gh-ink-2 { --gh-ink: #1a40f0; }
-/* dark ground: the same inks are emitted as light (white, red, blue) */
-.gh-tile.gh-bg-2 { --gh-gain: .2; --gh-blend: screen; }
-.gh-tile.gh-bg-2.gh-ink-0 { --gh-ink: #cfcfe4; }
-.gh-tile.gh-bg-2.gh-ink-1 { --gh-ink: #ff6a6a; }
-.gh-tile.gh-bg-2.gh-ink-2 { --gh-ink: #7fb4ff; }
-/* coloured aura: the light spills just past the silhouette */
-.gh-tile.gh-ink-1 .gh-art { filter: drop-shadow(0 0 5px rgba(255, 44, 44, .62)) drop-shadow(0 2px 2px rgba(0, 0, 0, .35)); }
-.gh-tile.gh-ink-2 .gh-art { filter: drop-shadow(0 0 5px rgba(56, 112, 255, .66)) drop-shadow(0 2px 2px rgba(0, 0, 0, .35)); }
-.gh-tile.gh-ink-0 .gh-art { filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .45)); }
-.gh-tile.gh-bg-2.gh-ink-0 .gh-art { filter: drop-shadow(0 0 6px rgba(220, 226, 255, .55)); }
-.gh-tile.gh-bg-2.gh-ink-1 .gh-art { filter: drop-shadow(0 0 7px rgba(255, 80, 80, .7)); }
-.gh-tile.gh-bg-2.gh-ink-2 .gh-art { filter: drop-shadow(0 0 7px rgba(90, 150, 255, .75)); }
+/* per-object light normalisation (measured mean luminance → same plate tone ≈ .75) */
+.gh-tile[data-obj="burger"] { --gh-lum: 1.88; --gh-mask: url("../assets/games/gyeolhap/burger.png"); }
+.gh-tile[data-obj="wedges"] { --gh-lum: 1.52; --gh-mask: url("../assets/games/gyeolhap/wedges.png"); }
+.gh-tile[data-obj="bigmac"] { --gh-lum: 1.53; --gh-mask: url("../assets/games/gyeolhap/bigmac.png"); }
+/* ink palette — the same three hex values on white, gray and dark grounds */
+.gh-tile.gh-ink-0 { --gh-ink: #15171C; }
+.gh-tile.gh-ink-1 { --gh-ink: #F02222; }
+.gh-tile.gh-ink-2 { --gh-ink: #1E5EFF; }
+/* black ink on the dark ground: charcoal body kept, crisp neutral rim behind the cut-out */
+.gh-tile.gh-bg-2.gh-ink-0 .gh-art {
+  filter:
+    drop-shadow(1.5px 0 0 #D9DEE8) drop-shadow(-1.5px 0 0 #D9DEE8)
+    drop-shadow(0 1.5px 0 #D9DEE8) drop-shadow(0 -1.5px 0 #D9DEE8);
+}
 .gh-tile:hover { filter: brightness(1.05); }
 .gh-tile:focus-visible { outline: 2px dotted #000080; outline-offset: -5px; }
 .gh-tile.is-sel { outline: 3px solid #000080; outline-offset: -3px; z-index: 1; }

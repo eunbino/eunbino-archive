@@ -2533,32 +2533,26 @@
   /* ══════════════════════════════════════════════════════════════
      GYEOLHAP.EXE — The Genius 「결! 합!」 on a Win2K board
      3×3 cards, three attributes × three values: shape (● ▲ ■),
-     ink (black / red / blue), card ground (white / silver / navy).
+     ink (black / red / blue), card ground (white / gray / dark).
      Three cards are a HAP when every attribute is all-same or all-different.
      ══════════════════════════════════════════════════════════════ */
   const GH_SHAPE_NAME = ["circle", "triangle", "square"];
   const GH_COLOR_NAME = ["black", "red", "blue"];
-  const GH_BG_NAME = ["white", "silver", "dark"];
+  const GH_BG_NAME = ["white", "gray", "dark"];
   const GH_GLYPH = ["●", "▲", "■"];
   /* the three shapes are low-poly objects (SVG glyphs stay only as log marks):
-     circle → cheeseburger · triangle → banana peel · square → Big Mac box.
-     The ink colour is painted over each object as coloured light (see
-     .gh-tint in style.css): absorbed (multiply) on light grounds, emitted
-     (screen) on the dark ground. */
+     circle → cheeseburger · triangle → potato wedges · square → Big Mac box.
+     Every object is the same normalised grayscale plate with its ink multiplied
+     over the silhouette (see .gh-tint in style.css), so red is the same crimson
+     and blue the same cobalt on white, gray and dark grounds; black stays
+     charcoal and only gains a neutral rim on the dark tile. */
   const GH_OBJ = [
     { id: "burger", name: "cheeseburger", src: "assets/games/gyeolhap/burger.png" },
-    { id: "banana", name: "banana peel",  src: "assets/games/gyeolhap/banana.png" },
+    { id: "wedges", name: "potato wedges", src: "assets/games/gyeolhap/wedges.png" },
     { id: "bigmac", name: "Big Mac box",  src: "assets/games/gyeolhap/bigmac.png" }
   ];
   const GH_KEY = ["K", "R", "B"];      /* ink: black · red · blue */
-  const GH_BGKEY = ["W", "S", "D"];    /* ground: white · silver · dark */
-  /* shape ink per ground: light grounds use the pure colour, the dark
-     ground switches to brighter tones so all three inks stay legible */
-  const GH_FG = [
-    ["#000000", "#CC0000", "#0000CC"],
-    ["#000000", "#C00000", "#0000B4"],
-    ["#F0F0F8", "#FF6262", "#7AB0FF"]
-  ];
+  const GH_BGKEY = ["W", "S", "D"];    /* ground: white · gray · dark */
 
   const gh = {
     el: null, board: [], haps: [], foundSets: [], foundTiles: new Set(), log: [],
