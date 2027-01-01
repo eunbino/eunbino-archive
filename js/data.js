@@ -47,9 +47,9 @@ window.ARCHIVE_DATA = {
   desk: {
     icons: [
       { id: "work",    label: "Game",    icon: "assets/icons/work.png",    app: "work",     x: 0.04583, y: 0.07126, mx: 0.17, my: 0.07, size: 60, msize: 56, pixel: true },
-      { id: "archive", label: "Archive", icon: "assets/icons/archive.png", app: "archive",  x: 0.04583, y: 0.18161, mx: 0.17, my: 0.18, size: 60, msize: 56, pixel: true },
-      { id: "cd",      label: "CD 01",   icon: "assets/icons/cd.png",      app: "cd",       x: 0.04583, y: 0.29195, mx: 0.17, my: 0.29, size: 60, msize: 56, pixel: true },
-      { id: "info",    label: "Info",    icon: "assets/icons/info.png",    app: "info",     x: 0.04583, y: 0.40230, mx: 0.17, my: 0.40, size: 60, msize: 56, pixel: true },
+      { id: "archive", label: "Archive", icon: "assets/icons/archive.png?v=20270101", app: "archive",  x: 0.04583, y: 0.18161, mx: 0.17, my: 0.18, size: 60, msize: 56, pixel: true },
+      { id: "cd",      label: "CD 01",   icon: "assets/icons/cd.png?v=20270101",      app: "cd",       x: 0.04583, y: 0.29195, mx: 0.17, my: 0.29, size: 60, msize: 56, pixel: true },
+      { id: "info",    label: "Info",    icon: "assets/icons/info.png?v=20270101",    app: "info",     x: 0.04583, y: 0.40230, mx: 0.17, my: 0.40, size: 60, msize: 56, pixel: true },
       { id: "lab",     label: "Lab",     icon: "assets/icons/lab.png",     app: "lab",      x: 0.04583, y: 0.51264, mx: 0.17, my: 0.51, size: 60, msize: 56, pixel: true },
       { id: "contact", label: "@",       icon: "assets/icons/at.png",      app: "contact",  x: 0.11389, y: 0.07126, mx: 0.50, my: 0.07, size: 60, msize: 56, pixel: true },
       { id: "orb",     label: "orb",     icon: "assets/icons/orb.png",     app: "orb",      x: 0.11389, y: 0.18161, mx: 0.50, my: 0.18, size: 60, msize: 56, pixel: true },
@@ -108,9 +108,9 @@ window.ARCHIVE_DATA = {
     { title: "04_thermal.webp", kind: "webp", year: "2026", image: "assets/art/thermal-chrome.webp",   blurb: "chrome, heat map" },
     { title: "05_tide.webp",    kind: "webp", year: "2026", image: "assets/art/bayer-tide.webp",       blurb: "halftone wave" },
     { title: "06_work.png",     kind: "png",  year: "2026", image: "assets/icons/work.png",     blurb: "controller · game",             action: "work",    cta: "open Game" },
-    { title: "07_archive.png",  kind: "png",  year: "2026", image: "assets/icons/archive.png",  blurb: "e · archive",                   action: "archive", cta: "open Archive" },
-    { title: "08_cd.png",       kind: "png",  year: "2026", image: "assets/icons/cd.png",       blurb: "4 tracks · official embeds",    action: "cd",      cta: "open CD 01" },
-    { title: "09_info.png",     kind: "png",  year: "2026", image: "assets/icons/info.png",     blurb: "folder · info",                 action: "info",    cta: "open Info" },
+    { title: "07_archive.png",  kind: "png",  year: "2026", image: "assets/icons/archive.png?v=20270101",  blurb: "green pixel dino · archive",    action: "archive", cta: "open Archive" },
+    { title: "08_cd.png",       kind: "png",  year: "2026", image: "assets/icons/cd.png?v=20270101",       blurb: "4 tracks · official embeds",    action: "cd",      cta: "open CD 01" },
+    { title: "09_info.png",     kind: "png",  year: "2026", image: "assets/icons/info.png?v=20270101",     blurb: "pixel brain · info",            action: "info",    cta: "open Info" },
     { title: "10_at.png",       kind: "png",  year: "2026", image: "assets/icons/at.png",       blurb: "neon ring · contact",           action: "contact", cta: "open Contact" },
     { title: "11_orb.png",      kind: "png",  year: "2026", image: "assets/icons/orb.png",      blurb: "eye · orb",                     action: "orb",     cta: "open orb" },
     { title: "12_lab.png",      kind: "png",  year: "2026", image: "assets/icons/lab.png",      blurb: "crt desktop · lab",             action: "lab",     cta: "open Lab" },
@@ -187,7 +187,7 @@ window.ARCHIVE_DATA = {
       ["source", "github.com/eunbino"]
     ],
     notes: [
-      ["dec 2026", "ten icons cut out of photos — controller, e, eye, neon ring, cd, folder, lab, crt, phone, ???"],
+      ["dec 2026", "ten icons cut out of photos — controller, pixel dino, eye, neon ring, bomb, brain, lab, crt, phone, ???"],
       ["dec 2026", "six signals: two loops, four stills under crt motion"],
       ["dec 2026", "cd 01: four tracks, official embeds only"],
       ["dec 2026", "site up"]

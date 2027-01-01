@@ -67,23 +67,23 @@
      WINDOWS 2000 SHELL — Start menu, taskbar tabs, tray clock
      ══════════════════════════════════════════════════════════════ */
   const START_ITEMS = [
-    { app: "about",   label: "About",           key: "A", icon: "assets/icons/info.png" },
+    { app: "about",   label: "About",           key: "A", icon: "assets/icons/info.png?v=20270101" },
     { app: "work",    label: "Game",            key: "G", icon: "assets/icons/work.png" },
-    { app: "archive", label: "Archive",         key: "A", icon: "assets/icons/archive.png" },
-    { app: "cd",      label: "CD 01",           key: "C", icon: "assets/icons/cd.png" },
-    { app: "info",    label: "Info",            key: "I", icon: "assets/icons/info.png" },
+    { app: "archive", label: "Archive",         key: "A", icon: "assets/icons/archive.png?v=20270101" },
+    { app: "cd",      label: "CD 01",           key: "C", icon: "assets/icons/cd.png?v=20270101" },
+    { app: "info",    label: "Info",            key: "I", icon: "assets/icons/info.png?v=20270101" },
     { app: "lab",     label: "Lab",             key: "L", icon: "assets/icons/lab.png" },
     { app: "tetris",  label: "BSOD Tetris.exe", key: "T", bsod: true },
     { sep: true },
     { sub: [
         { app: "work",    label: "Game",            icon: "assets/icons/work.png" },
-        { app: "archive", label: "Archive",         icon: "assets/icons/archive.png" },
-        { app: "cd",      label: "CD 01",           icon: "assets/icons/cd.png" },
+        { app: "archive", label: "Archive",         icon: "assets/icons/archive.png?v=20270101" },
+        { app: "cd",      label: "CD 01",           icon: "assets/icons/cd.png?v=20270101" },
         { app: "lab",     label: "Lab",             icon: "assets/icons/lab.png" },
         { app: "tetris",  label: "BSOD Tetris.exe", bsod: true },
         { app: "gyeolhap", label: "GYEOLHAP.EXE", icon: "assets/icons/unknown.png" },
         { app: "cipher",   label: "CIPHER.EXE",   icon: "assets/icons/call.png" }
-      ], label: "Programs", key: "P", icon: "assets/icons/info.png" },
+      ], label: "Programs", key: "P", icon: "assets/icons/info.png?v=20270101" },
     { app: "gallery", label: "Signals",         key: "S", icon: "assets/icons/crt01.png" },
     { app: "contact", label: "Contact",         key: "O", icon: "assets/icons/at.png" },
     { sep: true },
@@ -562,11 +562,11 @@
      WINDOW SYSTEM
      ══════════════════════════════════════════════════════════════ */
   const APPS = {
-    about:   { title: "About",   icon: "assets/icons/info.png",    width: 448, height: 252, anchor: "br",     build: buildAbout },
+    about:   { title: "About",   icon: "assets/icons/info.png?v=20270101",    width: 448, height: 252, anchor: "br",     build: buildAbout },
     work:    { title: "Game",    icon: "assets/icons/work.png",    width: 660, height: 364, anchor: "center", build: buildGame },
-    archive: { title: "Archive", icon: "assets/icons/archive.png", width: 792, height: 576, anchor: "center", build: buildArchive },
-    cd:      { title: "CD 01",   icon: "assets/icons/cd.png",      width: 472, height: 512, anchor: "center", build: buildCD },
-    info:    { title: "Info",    icon: "assets/icons/info.png",    width: 480, height: 464, anchor: "center", build: buildInfo },
+    archive: { title: "Archive", icon: "assets/icons/archive.png?v=20270101", width: 792, height: 576, anchor: "center", build: buildArchive },
+    cd:      { title: "CD 01",   icon: "assets/icons/cd.png?v=20270101",      width: 472, height: 512, anchor: "center", build: buildCD },
+    info:    { title: "Info",    icon: "assets/icons/info.png?v=20270101",    width: 480, height: 464, anchor: "center", build: buildInfo },
     contact: { title: "Contact", icon: "assets/icons/at.png",      width: 436, height: 300, anchor: "center", build: buildContact },
     lab:     { title: "Lab",     icon: "assets/icons/lab.png",     width: 496, height: 572, anchor: "center", build: buildLab },
     tetris:  { title: "BSOD_TETRIS.EXE", bsod: true, width: 404, height: 742, anchor: "center", build: buildTetris },
@@ -581,9 +581,9 @@
 
   const DOCK_APPS = [
     { id: "work",    label: "Game",    icon: "assets/icons/work.png" },
-    { id: "archive", label: "Archive", icon: "assets/icons/archive.png" },
-    { id: "cd",      label: "CD 01",   icon: "assets/icons/cd.png" },
-    { id: "info",    label: "Info",    icon: "assets/icons/info.png" },
+    { id: "archive", label: "Archive", icon: "assets/icons/archive.png?v=20270101" },
+    { id: "cd",      label: "CD 01",   icon: "assets/icons/cd.png?v=20270101" },
+    { id: "info",    label: "Info",    icon: "assets/icons/info.png?v=20270101" },
     { id: "contact", label: "Contact", icon: "assets/icons/at.png" },
     { id: "orb",     label: "orb",     icon: "assets/icons/orb.png" },
     { id: "lab",     label: "Lab",     icon: "assets/icons/lab.png" }
@@ -1666,7 +1666,7 @@
     <div class="win-app info-app">
       <div class="pad">
         <div class="info-hero">
-          <img src="assets/icons/info.png" alt="" class="info-hero-icon">
+          <img src="assets/icons/info.png?v=20270101" alt="" class="info-hero-icon">
           <div>
             <h2>${esc(info.name)}</h2>
             <p>${esc(s.location)} · github pages</p>
